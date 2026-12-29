@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/track.gd" id="1"]
+[ext_resource type="Curve3D" path="res://scenes/tracks/neon_overpass_curve.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/neon_scenery.gd" id="3"]
+[ext_resource type="Resource" path="res://themes/neon.tres" id="4"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.2, 0.15, 0.5, 1)
+sky_horizon_color = Color(1, 0.56, 0.62, 1)
+sky_curve = 0.22
+ground_bottom_color = Color(0.2, 0.14, 0.4, 1)
+ground_horizon_color = Color(0.85, 0.45, 0.62, 1)
+sun_angle_max = 14.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+tonemap_mode = 2
+fog_enabled = true
+fog_mode = 1
+fog_sky_affect = 0.0
+ambient_light_color = Color(0.78, 0.7, 1, 1)
+ambient_light_sky_contribution = 0.15
+ambient_light_energy = 0.95
+light_specular = 0.25
+tonemap_white = 1.8
+glow_enabled = true
+glow_intensity = 0.55
+glow_bloom = 0.02
+glow_hdr_threshold = 1.05
+fog_light_color = Color(0.72, 0.42, 0.72, 1)
+fog_density = 0.6
+fog_depth_begin = 120.0
+fog_depth_end = 900.0
+
+[node name="NeonOverpass" type="Node3D"]
+script = ExtResource("1")
+theme = ExtResource("4")
+boost_pads = Array[Vector2]([Vector2(58, 0), Vector2(150, -4), Vector2(240, 4), Vector2(330, 0), Vector2(432, 3.5), Vector2(606, 3), Vector2(728, -4), Vector2(836, 0), Vector2(930, 4), Vector2(1028, -4), Vector2(1158, -3), Vector2(1330, -3)])
+
+[node name="Path" type="Path3D" parent="."]
+curve = ExtResource("2")
+
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.76604, -0.35944, 0.5329, 0, 0.82904, 0.55919, -0.64279, -0.42837, 0.63508, 0, 60, 0)
+light_color = Color(1, 0.78, 0.86, 1)
+light_energy = 0.95
+light_specular = 0.25
+shadow_enabled = true
+shadow_blur = 1.4
+directional_shadow_mode = 1
+directional_shadow_max_distance = 130.0
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")

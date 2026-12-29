@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RacerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/racer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"imugi"
+display_name = "이무기"
+tagline = "급커브를 매끄럽게 빠져나간다"
+kart_color = Color(0.1098, 0.3333, 0.7216, 1)
+armor_color = Color(0.102, 0.2902, 0.6275, 1)
+trim_color = Color(0.6235, 0.7686, 0.8471, 1)
+glow_color = Color(0.2078, 0.9412, 0.8784, 1)
+handling = 1.15

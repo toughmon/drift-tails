@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RacerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/racer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dokkaebi"
+display_name = "도깨비"
+tagline = "출발과 동시에 튀어 나간다"
+kart_color = Color(0.702, 0.1255, 0.1216, 1)
+armor_color = Color(0.5608, 0.102, 0.1098, 1)
+trim_color = Color(0.8784, 0.6275, 0.1882, 1)
+glow_color = Color(0.1843, 0.7059, 1, 1)
+accel = 1.25

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TrackTheme" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/track_theme.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+asphalt = Color(0.3725, 0.3412, 0.349, 1)
+line = Color(0.9412, 0.8863, 0.8, 1)
+kerb_a = Color(0.7843, 0.251, 0.1725, 1)
+kerb_b = Color(0.9529, 0.902, 0.8235, 1)
+shoulder_a = Color(0.7059, 0.4392, 0.1804, 1)
+shoulder_b = Color(0.6353, 0.3843, 0.1569, 1)
+skirt = Color(0.5412, 0.4157, 0.3059, 1)
+dust = Color(0.9098, 0.6588, 0.2824, 1)
+rail = 1
+rail_color = Color(0.6627, 0.4431, 0.2392, 1)
+post_color = Color(0.5412, 0.3529, 0.1882, 1)
+post_cap = Color(0.7529, 0.5412, 0.3137, 1)
+patch = 1
+plank = Color(0.6588, 0.4392, 0.2353, 1)

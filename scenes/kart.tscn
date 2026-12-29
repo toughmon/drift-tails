@@ -1,0 +1,369 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/kart.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/kart_model.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/kart_effects.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/wind_ribbon.gd" id="4"]
+[ext_resource type="Resource" path="res://racers/dokkaebi.tres" id="5"]
+[ext_resource type="Shader" path="res://shaders/bubble.gdshader" id="6"]
+[ext_resource type="Shader" path="res://shaders/ribbon.gdshader" id="7"]
+[ext_resource type="Script" path="res://scripts/kart_audio.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/wind_swirl.gd" id="9"]
+
+[sub_resource type="SphereShape3D" id="body_shape"]
+radius = 0.8
+
+[sub_resource type="Curve" id="puff_curve"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(0.35, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="puff_tex"]
+curve = SubResource("puff_curve")
+
+[sub_resource type="Curve" id="shrink_curve"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="shrink_tex"]
+curve = SubResource("shrink_curve")
+
+[sub_resource type="StandardMaterial3D" id="puff_mat"]
+vertex_color_use_as_albedo = true
+roughness = 1.0
+emission_enabled = true
+emission = Color(0.8, 0.86, 0.92, 1)
+emission_energy_multiplier = 0.3
+
+[sub_resource type="SphereMesh" id="puff_mesh"]
+material = SubResource("puff_mat")
+radius = 0.3
+height = 0.6
+radial_segments = 7
+rings = 4
+
+[sub_resource type="ParticleProcessMaterial" id="smoke_proc"]
+emission_shape = 3
+emission_box_extents = Vector3(0.95, 0.05, 0.1)
+direction = Vector3(0, 0.6, 1)
+spread = 25.0
+initial_velocity_min = 1.0
+initial_velocity_max = 2.5
+gravity = Vector3(0, 1.2, 0)
+scale_min = 0.35
+scale_max = 0.8
+scale_curve = SubResource("puff_tex")
+
+[sub_resource type="StandardMaterial3D" id="flame_mat"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+
+[sub_resource type="CylinderMesh" id="flame_mesh"]
+material = SubResource("flame_mat")
+top_radius = 0.0
+bottom_radius = 0.24
+height = 1.0
+radial_segments = 5
+rings = 1
+
+[sub_resource type="Gradient" id="flame_grad"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.93, 0.4, 1, 1, 0.6, 0.12, 1, 0.9, 0.22, 0.08, 1)
+
+[sub_resource type="GradientTexture1D" id="flame_grad_tex"]
+gradient = SubResource("flame_grad")
+
+[sub_resource type="ParticleProcessMaterial" id="flame_proc"]
+emission_shape = 3
+emission_box_extents = Vector3(0.45, 0.12, 0.05)
+direction = Vector3(0, 0.25, 1)
+spread = 14.0
+initial_velocity_min = 4.0
+initial_velocity_max = 8.0
+gravity = Vector3(0, 3, 0)
+particle_flag_align_y = true
+scale_min = 0.7
+scale_max = 1.5
+scale_curve = SubResource("shrink_tex")
+color_ramp = SubResource("flame_grad_tex")
+
+[sub_resource type="Gradient" id="star_grad"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 0.86, 0.2, 1, 1, 0.5, 0.75, 1, 0.45, 0.9, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="star_grad_tex"]
+gradient = SubResource("star_grad")
+
+[sub_resource type="ParticleProcessMaterial" id="star_proc"]
+emission_shape = 1
+emission_sphere_radius = 0.5
+direction = Vector3(0, 1, 0)
+spread = 70.0
+initial_velocity_min = 3.0
+initial_velocity_max = 6.0
+angular_velocity_min = -360.0
+angular_velocity_max = 360.0
+gravity = Vector3(0, -9, 0)
+scale_min = 0.8
+scale_max = 1.4
+scale_curve = SubResource("shrink_tex")
+color_initial_ramp = SubResource("star_grad_tex")
+
+[sub_resource type="ParticleProcessMaterial" id="orb_proc"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 1.2
+emission_ring_inner_radius = 1.0
+direction = Vector3(0, 1, 0)
+spread = 15.0
+initial_velocity_min = 1.5
+initial_velocity_max = 3.5
+gravity = Vector3(0, 0, 0)
+scale_curve = SubResource("shrink_tex")
+color = Color(0.36, 0.95, 0.75, 1)
+
+[sub_resource type="SphereMesh" id="orb_mesh"]
+material = SubResource("flame_mat")
+radius = 0.13
+height = 0.26
+radial_segments = 6
+rings = 3
+
+[sub_resource type="ParticleProcessMaterial" id="dust_proc"]
+emission_shape = 3
+emission_box_extents = Vector3(0.95, 0.05, 0.2)
+direction = Vector3(0, 1, 0.8)
+spread = 35.0
+initial_velocity_min = 2.0
+initial_velocity_max = 4.5
+angular_velocity_min = -300.0
+angular_velocity_max = 300.0
+gravity = Vector3(0, -8, 0)
+scale_min = 0.5
+scale_max = 1.1
+scale_curve = SubResource("shrink_tex")
+
+[sub_resource type="StandardMaterial3D" id="dust_mat"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 1.0
+
+[sub_resource type="ParticleProcessMaterial" id="heart_proc"]
+emission_shape = 1
+emission_sphere_radius = 0.5
+direction = Vector3(0, 1, 0)
+spread = 55.0
+initial_velocity_min = 2.5
+initial_velocity_max = 4.5
+angle_min = -25.0
+angle_max = 25.0
+gravity = Vector3(0, -4, 0)
+scale_min = 1.0
+scale_max = 1.6
+scale_curve = SubResource("shrink_tex")
+color = Color(1, 0.45, 0.62, 1)
+
+[sub_resource type="PrismMesh" id="dust_mesh"]
+material = SubResource("dust_mat")
+size = Vector3(0.26, 0.26, 0.1)
+
+[sub_resource type="ParticleProcessMaterial" id="splash_proc"]
+resource_local_to_scene = true
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.1
+emission_ring_radius = 1.1
+emission_ring_inner_radius = 0.4
+direction = Vector3(0, 1, 0)
+spread = 40.0
+initial_velocity_min = 3.0
+initial_velocity_max = 6.0
+gravity = Vector3(0, -14, 0)
+scale_min = 0.6
+scale_max = 1.4
+scale_curve = SubResource("shrink_tex")
+
+[sub_resource type="SphereMesh" id="drop_mesh"]
+material = SubResource("dust_mat")
+radius = 0.16
+height = 0.44
+radial_segments = 6
+rings = 4
+
+[sub_resource type="ParticleProcessMaterial" id="spring_proc"]
+emission_shape = 1
+emission_sphere_radius = 0.8
+direction = Vector3(0, 0.6, 0)
+spread = 180.0
+initial_velocity_min = 5.0
+initial_velocity_max = 9.0
+angular_velocity_min = -360.0
+angular_velocity_max = 360.0
+gravity = Vector3(0, -5, 0)
+damping_min = 4.0
+damping_max = 6.0
+scale_min = 0.8
+scale_max = 1.8
+scale_curve = SubResource("shrink_tex")
+color_initial_ramp = SubResource("star_grad_tex")
+
+[sub_resource type="ShaderMaterial" id="bubble_mat"]
+shader = ExtResource("6")
+
+[sub_resource type="SphereMesh" id="bubble_mesh"]
+material = SubResource("bubble_mat")
+radius = 1.95
+height = 3.9
+radial_segments = 32
+rings = 16
+
+[sub_resource type="ShaderMaterial" id="ribbon_mat"]
+shader = ExtResource("7")
+
+[node name="Kart" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 3
+floor_constant_speed = true
+floor_snap_length = 0.7
+script = ExtResource("1")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("body_shape")
+
+[node name="GroundRay" type="RayCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+target_position = Vector3(0, -3, 0)
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Model" type="Node3D" parent="Visual"]
+script = ExtResource("2")
+racer = ExtResource("5")
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Smoke" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 1.1)
+cast_shadow = 0
+emitting = false
+amount = 30
+lifetime = 0.4
+visibility_aabb = AABB(-25, -5, -25, 50, 15, 50)
+process_material = SubResource("smoke_proc")
+draw_pass_1 = SubResource("puff_mesh")
+
+[node name="Dust" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 1.0)
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 0.6
+visibility_aabb = AABB(-25, -5, -25, 50, 15, 50)
+process_material = SubResource("dust_proc")
+draw_pass_1 = SubResource("dust_mesh")
+
+[node name="Splash" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+cast_shadow = 0
+emitting = false
+amount = 22
+lifetime = 0.7
+one_shot = true
+explosiveness = 0.85
+local_coords = true
+visibility_aabb = AABB(-6, -4, -6, 12, 10, 12)
+process_material = SubResource("splash_proc")
+draw_pass_1 = SubResource("drop_mesh")
+
+[node name="SpringStars" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+cast_shadow = 0
+emitting = false
+amount = 28
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.95
+local_coords = true
+visibility_aabb = AABB(-10, -8, -10, 20, 18, 20)
+process_material = SubResource("spring_proc")
+
+[node name="Flame" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 1.6)
+cast_shadow = 0
+emitting = false
+amount = 48
+lifetime = 0.3
+local_coords = true
+visibility_aabb = AABB(-5, -3, -5, 10, 8, 12)
+process_material = SubResource("flame_proc")
+draw_pass_1 = SubResource("flame_mesh")
+
+[node name="HitStars" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+cast_shadow = 0
+emitting = false
+amount = 16
+lifetime = 0.8
+one_shot = true
+explosiveness = 0.9
+local_coords = true
+visibility_aabb = AABB(-6, -4, -6, 12, 10, 12)
+process_material = SubResource("star_proc")
+
+[node name="HitHearts" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+cast_shadow = 0
+emitting = false
+amount = 7
+lifetime = 1.0
+one_shot = true
+explosiveness = 0.85
+local_coords = true
+visibility_aabb = AABB(-6, -4, -6, 12, 10, 12)
+process_material = SubResource("heart_proc")
+
+[node name="OrbBurst" type="GPUParticles3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+cast_shadow = 0
+emitting = false
+amount = 14
+lifetime = 0.5
+one_shot = true
+explosiveness = 0.85
+local_coords = true
+visibility_aabb = AABB(-4, -2, -4, 8, 8, 8)
+process_material = SubResource("orb_proc")
+draw_pass_1 = SubResource("orb_mesh")
+
+[node name="Bubble" type="MeshInstance3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+visible = false
+cast_shadow = 0
+visibility_range_begin = 5.0
+visibility_range_begin_margin = 1.0
+visibility_range_fade_mode = 1
+mesh = SubResource("bubble_mesh")
+
+[node name="Status" type="Sprite3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+visible = false
+cast_shadow = 0
+visibility_range_end = 70.0
+pixel_size = 0.0055
+billboard = 1
+shaded = false
+no_depth_test = true
+
+[node name="Swirl" type="MeshInstance3D" parent="Effects"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+script = ExtResource("9")
+
+[node name="Ribbon" type="MeshInstance3D" parent="Effects"]
+material_override = SubResource("ribbon_mat")
+script = ExtResource("4")
+
+[node name="Audio" type="Node3D" parent="."]
+script = ExtResource("8")

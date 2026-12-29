@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/race_manager.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/kart.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/orb_field.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/item_world.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/camera_rig.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="8"]
+[ext_resource type="Script" path="res://scripts/skid_marks.gd" id="9"]
+
+[node name="Race" type="Node3D"]
+
+[node name="RaceManager" type="Node" parent="." node_paths=PackedStringArray("track_slot", "kart_root", "orb_field", "item_world", "skid_marks", "camera_rig", "hud")]
+script = ExtResource("1")
+kart_scene = ExtResource("3")
+track_slot = NodePath("../TrackSlot")
+kart_root = NodePath("../Racers")
+orb_field = NodePath("../OrbField")
+item_world = NodePath("../ItemWorld")
+skid_marks = NodePath("../SkidMarks")
+camera_rig = NodePath("../CameraRig")
+hud = NodePath("../HUD")
+
+[node name="TrackSlot" type="Node3D" parent="."]
+
+[node name="OrbField" type="Node3D" parent="."]
+script = ExtResource("5")
+
+[node name="ItemWorld" type="Node3D" parent="."]
+script = ExtResource("6")
+
+[node name="SkidMarks" type="MeshInstance3D" parent="."]
+script = ExtResource("9")
+
+[node name="Racers" type="Node3D" parent="."]
+
+[node name="CameraRig" type="Node3D" parent="."]
+physics_interpolation_mode = 2
+script = ExtResource("7")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+physics_interpolation_mode = 2
+current = true
+fov = 70.0
+far = 2500.0
+
+[node name="HUD" parent="." instance=ExtResource("8")]

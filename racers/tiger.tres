@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RacerData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/racer_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tiger"
+display_name = "백호"
+tagline = "직선에서 가장 빠르다"
+kart_color = Color(0.9137, 0.9294, 0.9608, 1)
+armor_color = Color(0.8941, 0.9137, 0.949, 1)
+trim_color = Color(0.7647, 0.6353, 0.2902, 1)
+glow_color = Color(0.3098, 0.7843, 1, 1)
+top_speed = 1.02

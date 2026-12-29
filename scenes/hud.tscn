@@ -1,0 +1,260 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/race_hud.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/lap_view.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/minimap.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/item_button.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/wrong_way_arrow.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/results_panel.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="7"]
+[ext_resource type="Shader" path="res://shaders/speed_lines.gdshader" id="8"]
+[ext_resource type="Script" path="res://scripts/kid_button.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/face_badge.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/pause_menu.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/control_hint.gd" id="12"]
+[ext_resource type="FontFile" path="res://assets/fonts/BlackHanSans-Regular.ttf" id="13"]
+
+[sub_resource type="ShaderMaterial" id="lines_mat"]
+shader = ExtResource("8")
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="SpeedLines" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+material = SubResource("lines_mat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="LapView" type="Control" parent="."]
+unique_name_in_owner = true
+offset_left = 40.0
+offset_top = 36.0
+offset_right = 400.0
+offset_bottom = 146.0
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="RankLabel" type="Label" parent="."]
+unique_name_in_owner = true
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -440.0
+offset_top = 10.0
+offset_right = -40.0
+offset_bottom = 220.0
+theme_override_colors/font_outline_color = Color(0.043, 0.051, 0.141, 1)
+theme_override_fonts/font = ExtResource("13")
+theme_override_constants/outline_size = 34
+theme_override_font_sizes/font_size = 170
+text = "5등"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Minimap" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -300.0
+offset_right = 300.0
+offset_bottom = -40.0
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="ItemButton" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -330.0
+offset_right = -30.0
+offset_bottom = -30.0
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="CenterLabel" type="Label" parent="."]
+unique_name_in_owner = true
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -330.0
+offset_bottom = -90.0
+theme_override_colors/font_color = Color(1, 0.87, 0.32, 1)
+theme_override_colors/font_outline_color = Color(0.043, 0.051, 0.141, 1)
+theme_override_fonts/font = ExtResource("13")
+theme_override_constants/outline_size = 40
+theme_override_font_sizes/font_size = 200
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WrongWay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -330.0
+offset_right = 200.0
+offset_bottom = 70.0
+mouse_filter = 2
+script = ExtResource("5")
+
+[node name="Text" type="Label" parent="WrongWay"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_right = 300.0
+offset_bottom = 110.0
+theme_override_colors/font_outline_color = Color(0.043, 0.051, 0.141, 1)
+theme_override_fonts/font = ExtResource("13")
+theme_override_constants/outline_size = 24
+theme_override_font_sizes/font_size = 80
+text = "반대 방향!"
+horizontal_alignment = 1
+
+[node name="ControlHint" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -500.0
+offset_top = -210.0
+offset_right = 500.0
+offset_bottom = -50.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("12")
+
+[node name="PauseButton" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 424.0
+offset_top = 40.0
+offset_right = 524.0
+offset_bottom = 142.0
+focus_mode = 0
+theme_type_variation = &"WhiteButton"
+theme_override_font_sizes/font_size = 46
+text = "II"
+
+[node name="Results" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("6")
+
+[node name="Center" type="CenterContainer" parent="Results"]
+anchor_left = 0.46
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="PanelContainer" parent="Results/Center"]
+custom_minimum_size = Vector2(880, 0)
+
+[node name="Column" type="VBoxContainer" parent="Results/Center/Box"]
+theme_override_constants/separation = 16
+
+[node name="ResultTitle" type="Label" parent="Results/Center/Box/Column"]
+unique_name_in_owner = true
+theme_type_variation = &"Title"
+theme_override_font_sizes/font_size = 64
+text = "1등! 완주 성공"
+horizontal_alignment = 1
+
+[node name="ResultRows" type="VBoxContainer" parent="Results/Center/Box/Column"]
+unique_name_in_owner = true
+theme_override_constants/separation = 7
+
+[node name="Reward" type="HBoxContainer" parent="Results/Center/Box/Column"]
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="RewardSticker" type="Control" parent="Results/Center/Box/Column/Reward"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 110)
+script = ExtResource("10")
+
+[node name="RewardLabel" type="Label" parent="Results/Center/Box/Column/Reward"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 48
+text = "새 스티커!   코인 +10"
+
+[node name="NextButton" type="Button" parent="Results/Center/Box/Column"]
+unique_name_in_owner = true
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(480, 0)
+theme_type_variation = &"SunnyButton"
+text = "다음"
+script = ExtResource("9")
+
+[node name="Pause" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("11")
+
+[node name="Shade" type="ColorRect" parent="Pause"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.035, 0.12, 0.62)
+
+[node name="Center" type="CenterContainer" parent="Pause"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Box" type="PanelContainer" parent="Pause/Center"]
+custom_minimum_size = Vector2(720, 0)
+
+[node name="Column" type="VBoxContainer" parent="Pause/Center/Box"]
+theme_override_constants/separation = 30
+
+[node name="Title" type="Label" parent="Pause/Center/Box/Column"]
+theme_type_variation = &"Title"
+text = "일시 정지"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Pause/Center/Box/Column"]
+unique_name_in_owner = true
+theme_type_variation = &"SunnyButton"
+text = "계속 달리기"
+script = ExtResource("9")
+
+[node name="Restart" type="Button" parent="Pause/Center/Box/Column"]
+unique_name_in_owner = true
+text = "처음부터 다시"
+script = ExtResource("9")
+
+[node name="ToMenu" type="Button" parent="Pause/Center/Box/Column"]
+unique_name_in_owner = true
+theme_type_variation = &"WhiteButton"
+text = "메뉴로"
+script = ExtResource("9")
+press_sound = &"back"
+
+[node name="TouchControls" type="Node" parent="." node_paths=PackedStringArray("item_button", "pause_button")]
+script = ExtResource("7")
+item_button = NodePath("../ItemButton")
+pause_button = NodePath("../PauseButton")
