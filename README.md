@@ -13,6 +13,7 @@ Godot 4.8에서 이 폴더를 열고 F5. 명령줄에서는 `godot --path .`
 | 아이템 | Space | A B X Y L R | 오른쪽 아래 큰 버튼 |
 | 잠깐 멈춤 | Esc / P | Start | 왼쪽 위 II 버튼 |
 | 메뉴 | 방향키, Enter, Esc | 십자키·스틱, A, B | 누르기 |
+| 전체 화면 | F11 / Alt+Enter | | |
 
 가속은 자동. 커브에서 방향키를 끝까지 누르고 있으면 드리프트가 걸리고, 빠져나오면 부스트가 터진다.
 
@@ -38,7 +39,7 @@ Godot 4.8에서 이 폴더를 열고 F5. 명령줄에서는 `godot --path .`
 | `scripts/items.gd`, `item_world.gd` | 아이템 종류·순위별 확률·효과 |
 | `racers/*.tres`, `themes/*.tres` | 레이서 능력치와 색, 트랙별 색, 메뉴 디자인(`ui.tres`) |
 
-모델은 모두 코드로 만든 로우폴리 메시다. Blender 모델로 바꿀 때는 `kart_model.gd`의 함수만 맞추면 된다.
+모델은 모두 코드로 만든 메시다. Blender 모델로 바꿀 때는 `kart_model.gd`의 함수만 맞추면 된다.
 
 | 모델 | 위치 |
 |---|---|
@@ -48,6 +49,18 @@ Godot 4.8에서 이 폴더를 열고 F5. 명령줄에서는 `godot --path .`
 | 옛이야기 아이템 (방망이, 징, 부적, 박, 까치, 먹구름) | `item_kit.gd` |
 | 갑옷판·뿔·재질을 찍어 내는 도구 | `forge_kit.gd` (← `soft_kit.gd` ← `mesh_kit.gd`) |
 | 트랙 배경 | `prop_kit.gd`, `*_scenery.gd` |
+
+화면의 질감과 화질은 아래에서 정한다.
+
+| 내용 | 위치 |
+|---|---|
+| 재질 종류(바위·눈·나무·금속·콘크리트…)와 재질 만들기 | `surfaces.gd`, 재질별 무늬·거칠기 표는 `shaders/surface_kinds.gdshaderinc` |
+| 도로, 땅, 하늘, 나뭇잎, 카트 | `shaders/road`, `ground`, `sky`, `foliage`, `kart` (`.gdshader`) |
+| 표면 무늬 그림 | `tools/make_textures.py` → `assets/textures/` |
+| 화질. 내장 그래픽이면 자동으로 가볍게 | `quality.gd` |
+| 창 크기와 전체 화면 | `screen_keys.gd` |
+
+불투명한 재질을 새로 만들 때는 셰이더면 `VERTEX` 를 한 번 써 주고, `StandardMaterial3D` 면 `grow` 를 켠다. 빼먹으면 AMD 그래픽에서 물체가 검게 깨진다.
 
 레이서 색은 `racers/*.tres` 의 `kart_color`(바탕), `armor_color`(갑옷), `trim_color`(금속), `glow_color`(빛)에서 고친다. 고친 뒤에는 `tools/make_pictures.gd` 로 얼굴 그림을 다시 뽑는다.
 
@@ -84,6 +97,7 @@ godot --path . --resolution 1920x1080 --disable-vsync --script res://tests/perf.
 | `tools/shots.gd` | 레이스 화면을 정해진 시각에 PNG로 저장. 아이템 상황을 만들어 찍을 수도 있다 |
 | `tools/track_photo.gd` | 트랙만 불러와 원하는 지점에서 사진 찍기 |
 | `tools/make_pictures.gd` | 레이서 얼굴, 트랙 그림, 앱 아이콘을 게임 모델에서 다시 뽑기 |
+| `tools/make_textures.py` | 아스팔트·바위·눈·나무 같은 표면 무늬 합성 (`pip install numpy scipy pillow`) |
 | `tools/make_curves.gd` | 트랙 중심선 원본 (에디터에서 고친 곡선을 덮어쓰니 주의) |
 | `tools/make_audio.py` | 음악과 효과음 합성 (`pip install numpy scipy soundfile`) |
 | `tools/crop_icons.py` | 컨셉 시트에서 아이템 그림 오려 내기 |
@@ -93,4 +107,5 @@ godot --path . --resolution 1920x1080 --disable-vsync --script res://tests/perf.
 - 글꼴: Black Han Sans(제목), Do Hyeon(본문) — 둘 다 SIL Open Font License 1.1, `assets/fonts/*-OFL.txt`
 - 레이서와 머신: 우리 옛이야기에서 새로 그린 것
 - 음악·효과음: 전부 `tools/make_audio.py`로 새로 만든 것
+- 표면 무늬: 전부 `tools/make_textures.py`로 계산해 만든 것. 가져다 쓴 사진은 없다
 - 아이템 그림: 여덟은 `concept/items-8-icons.webp`에서 오려 낸 것, 여섯은 `tools/make_pictures.gd -- items`로 게임 모델(`item_kit.gd`)을 찍은 것

@@ -5,6 +5,7 @@ extends Resource
 
 enum Rail { METAL, WOOD, NEON }
 enum Patch { ICE, LEAVES }
+enum Ground { GRASS, LITTER, SNOW, DECK }
 
 @export_group("도로")
 @export var asphalt := Color("5f6067")
@@ -15,6 +16,8 @@ enum Patch { ICE, LEAVES }
 @export var wet := false
 
 @export_group("갓길")
+## 갓길 바닥의 재질. DECK 는 고가도로의 콘크리트
+@export var ground := Ground.GRASS
 @export var shoulder_a := Color("78ab3c")
 @export var shoulder_b := Color("66982f")
 @export var skirt := Color("a98f63")

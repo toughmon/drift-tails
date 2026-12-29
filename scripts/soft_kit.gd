@@ -4,13 +4,17 @@ extends MeshKit
 ## 매끈하게 도는 모양(공, 돌려 깎은 통, 고리)을 쌓는 도구. 재질까지 다루는 ForgeKit 이 이어받는다.
 
 static var _unit_balls: Dictionary[int, PackedVector3Array] = {}
+static var _lock := Mutex.new() ## 카트 부품은 여러 스레드가 함께 만든다
 
 
 ## 반지름 1인 공의 삼각형 목록. 위치가 곧 노멀이다.
 static func _unit_ball(rings: int, sides: int) -> PackedVector3Array:
 	var key := rings * 100 + sides
-	if _unit_balls.has(key):
-		return _unit_balls[key]
+	_lock.lock()
+	var known: PackedVector3Array = _unit_balls.get(key, PackedVector3Array())
+	_lock.unlock()
+	if not known.is_empty():
+		return known
 	var grid: Array[PackedVector3Array] = []
 	for r in rings + 1:
 		var phi := PI * r / rings
@@ -30,11 +34,15 @@ static func _unit_ball(rings: int, sides: int) -> PackedVector3Array:
 				out.append_array([a, b, d] if (d - a).cross(b - a).dot(a) > 0.0 else [a, d, b])
 			if r < rings - 1:
 				out.append_array([a, d, c] if (c - a).cross(d - a).dot(d) > 0.0 else [a, c, d])
+	_lock.lock()
 	_unit_balls[key] = out
+	_lock.unlock()
 	return out
 
 
 func _append(points: PackedVector3Array, facing: PackedVector3Array, color: Color) -> void:
+	if kind != Surfaces.Kind.PAINT:
+		color.a = 1.0 - kind / 32.0
 	verts.append_array(points)
 	normals.append_array(facing)
 	var tint := PackedColorArray()

@@ -40,7 +40,8 @@ static func add_mesh(root: Node3D, mesh: Mesh, node_name: String, shadow := true
 static func _add_surface(root: Node3D, track: Track, count: int) -> void:
 	var theme := track.theme
 	var tar := MeshKit.new() # 아스팔트와 차선
-	var side := MeshKit.new() # 연석·갓길·옆면
+	var side := MeshKit.new() # 연석·다리 옆면
+	var soil := MeshKit.new() # 풀과 흙이 덮인 갓길
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var road := track.road_half_width
@@ -59,52 +60,59 @@ static func _add_surface(root: Node3D, track: Track, count: int) -> void:
 		var a := i * step
 		var b := (i + 1) * step
 		var deck := track.is_deck((a + b) * 0.5)
-		var asphalt := theme.asphalt.lightened(rng.randf() * 0.035)
 		var kerb_color := theme.kerb_a if i % 2 == 0 else theme.kerb_b
-		var dash := theme.line if i % 4 < 2 else asphalt
 		for c in cols.size() - 1:
-			var color := asphalt
+			var color := theme.asphalt
 			var kit := tar
+			tar.kind = Surfaces.Kind.PAINT
+			side.kind = Surfaces.Kind.PAINT
 			match c:
 				0, 16:
 					if deck:
 						continue
-					color = theme.skirt.lerp(theme.shoulder_a, 0.35 + rng.randf() * 0.2)
-					kit = side
+					kit = soil
 				1, 15:
-					color = theme.shoulder_a.lerp(theme.shoulder_b, rng.randf())
-					if deck and not theme.elevated:
+					kit = soil
+					if theme.elevated:
+						color = theme.shoulder_a
+						side.kind = Surfaces.Kind.CONCRETE
+						kit = side
+					elif deck:
 						color = theme.plank.darkened(rng.randf() * 0.18)
-					kit = side
+						side.use_kind(Surfaces.Kind.PLANK, track.right_at(a))
+						kit = side
 				2, 3, 4, 12, 13, 14:
 					color = kerb_color
 					kit = side
 				6, 10:
 					color = theme.line
+					tar.kind = Surfaces.Kind.LINE
 				8:
-					color = dash
+					if i % 4 < 2:
+						color = theme.line
+						tar.kind = Surfaces.Kind.LINE
 			var l := cols[c]
 			var r := cols[c + 1]
-			kit.quad_uv(track.point(a, l.x, l.y), track.point(b, l.x, l.y), track.point(b, r.x, r.y), track.point(a, r.x, r.y), color,
-				Vector2(l.x, a), Vector2(l.x, b), Vector2(r.x, b), Vector2(r.x, a))
+			if kit == tar:
+				tar.quad_uv(track.point(a, l.x, l.y), track.point(b, l.x, l.y), track.point(b, r.x, r.y), track.point(a, r.x, r.y), color,
+					Vector2(l.x, a), Vector2(l.x, b), Vector2(r.x, b), Vector2(r.x, a))
+			else:
+				kit.quad(track.point(a, l.x, l.y), track.point(b, l.x, l.y), track.point(b, r.x, r.y), track.point(a, r.x, r.y), color)
 		if deck:
 			_deck_sides(side, track, a, b, edge)
-	side.uvs.clear() # 갓길은 색만 쓴다
-	var tar_material: ShaderMaterial = null
-	if theme.wet:
-		tar_material = ShaderMaterial.new()
-		tar_material.shader = preload("res://shaders/wet_road.gdshader")
-		tar_material.set_shader_parameter(&"left_light", RailBuilder.NEON_LEFT)
-		tar_material.set_shader_parameter(&"right_light", RailBuilder.NEON_RIGHT)
-		tar_material.set_shader_parameter(&"half_width", road)
-	add_mesh(root, tar.commit(tar_material), "Asphalt", false)
-	add_mesh(root, side.commit(), "Shoulders", track.theme.elevated or not track.bridges.is_empty())
+	add_mesh(root, tar.commit(Surfaces.road(theme, road)), "Asphalt", false)
+	add_mesh(root, side.commit(), "Kerbs", theme.elevated or not track.bridges.is_empty())
+	if not soil.verts.is_empty():
+		var middle := theme.shoulder_a.lerp(theme.shoulder_b, 0.5)
+		var look := Surfaces.ground(theme.ground, [theme.shoulder_a, theme.shoulder_b, middle.lightened(0.1), theme.skirt, theme.skirt.darkened(0.2)])
+		add_mesh(root, soil.commit(look), "Shoulders", false)
 
 
 ## 다리·고가도로의 옆면과 밑면
 static func _deck_sides(k: MeshKit, track: Track, a: float, b: float, edge: float) -> void:
 	var color := track.theme.skirt
 	var d := -DECK_THICKNESS
+	k.use_kind(Surfaces.Kind.CONCRETE if track.theme.elevated else Surfaces.Kind.WOOD, track.forward_at(a))
 	for s: float in [-1.0, 1.0]:
 		var e := s * edge
 		k.quad_out(track.point(a, e), track.point(b, e), track.point(b, e, d), track.point(a, e, d), track.point(a, 0, d * 0.5), color)
@@ -135,11 +143,13 @@ static func _add_planks(root: Node3D, track: Track) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var half := track.wall_lateral
+	k.kind = Surfaces.Kind.WOOD
 	for zone in track.bridges:
 		for start: float in [zone.x - 1.0, zone.y - 3.0]:
 			for i in 5:
 				var a := start + i * 0.82
 				var color := track.theme.plank.lightened(rng.randf() * 0.16)
+				k.grain = track.right_at(a)
 				k.quad(track.point(a, -half, 0.035), track.point(a + 0.76, -half, 0.035), track.point(a + 0.76, half, 0.035),
 					track.point(a, half, 0.035), color)
 	add_mesh(root, k.commit(), "Planks", false)
@@ -157,6 +167,7 @@ static func _add_supports(root: Node3D, track: Track) -> void:
 
 static func _wooden_trestles(k: MeshKit, track: Track, zone: Vector2) -> void:
 	var wood := track.theme.plank.darkened(0.2)
+	k.use_kind(Surfaces.Kind.WOOD)
 	var half := track.wall_lateral - 0.4
 	var spans := maxi(int((zone.y - zone.x) / 7.0), 2)
 	for i in spans + 1:
@@ -173,6 +184,7 @@ static func _wooden_trestles(k: MeshKit, track: Track, zone: Vector2) -> void:
 
 static func _concrete_pillars(k: MeshKit, track: Track) -> void:
 	var color := track.theme.skirt.lightened(0.06)
+	k.use_kind(Surfaces.Kind.CONCRETE)
 	var at := 18.0
 	while at < track.length - 10.0:
 		var top := track.position_at(at)
@@ -211,7 +223,7 @@ static func _add_slippery(root: Node3D, track: Track) -> void:
 
 
 static func _add_ice(root: Node3D, track: Track, zone: Vector2) -> void:
-	var k := MeshKit.new()
+	var k := MeshKit.new().use_kind(Surfaces.Kind.ICE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(zone.x)
 	var rows := int((zone.y - zone.x) / 2.5)
@@ -230,13 +242,13 @@ static func _add_ice(root: Node3D, track: Track, zone: Vector2) -> void:
 		grid.append(row)
 	for r in rows:
 		for c in cols:
-			var color := Color("a9dcf2").lerp(Color("e2f6ff"), rng.randf())
-			k.tri(grid[r][c], grid[r + 1][c], grid[r + 1][c + 1], color)
-			k.tri(grid[r][c], grid[r + 1][c + 1], grid[r][c + 1], color.darkened(rng.randf() * 0.06))
-	var mat := MeshKit.shared_material().duplicate() as StandardMaterial3D
-	mat.roughness = 0.08
-	mat.metallic_specular = 0.9
-	add_mesh(root, k.commit(mat), "Ice", false)
+			k.quad(grid[r][c], grid[r + 1][c], grid[r + 1][c + 1], grid[r][c + 1], Color.WHITE)
+	# 깊은 데는 푸르고 얕은 데는 희다
+	var depth := FastNoiseLite.new()
+	depth.seed = rng.seed
+	depth.frequency = 0.09
+	k.recolor(0, func(p: Vector3, _kind: int) -> Color: return Color("9fd6ef").lerp(Color("e6f7ff"), depth.get_noise_3dv(p) * 0.8 + 0.5))
+	add_mesh(root, k.commit(), "Ice", false)
 
 
 static func _add_leaves(root: Node3D, track: Track, zone: Vector2) -> void:
@@ -260,21 +272,21 @@ static func _add_leaves(root: Node3D, track: Track, zone: Vector2) -> void:
 	root.add_child(node)
 
 
-## 단풍잎 한 장 (양면). 색은 인스턴스마다 곱해진다.
+## 단풍잎 한 장. 양면이 보이고 색은 인스턴스마다 곱해진다.
 static func leaf_mesh(size := 0.42) -> ArrayMesh:
-	var k := MeshKit.new()
-	var tips := 5
-	for i in tips:
-		var a := TAU * i / tips
-		var tip := Vector3(sin(a), 0, -cos(a)) * size * (1.0 if i % 2 == 0 else 0.8)
-		var l := Vector3(sin(a - 0.5), 0.06, -cos(a - 0.5)) * size * 0.42
-		var r := Vector3(sin(a + 0.5), 0.06, -cos(a + 0.5)) * size * 0.42
-		var shade := Color.WHITE.darkened(0.12 * (i % 2))
-		k.tri(Vector3.ZERO, l, tip, shade)
-		k.tri(Vector3.ZERO, tip, r, shade)
-	var mat := MeshKit.shared_material().duplicate() as StandardMaterial3D
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return k.commit(mat)
+	var k := MeshKit.new().use_kind(Surfaces.Kind.LEAF)
+	var up: Array[Vector3] = [Vector3.UP, Vector3.UP, Vector3.UP]
+	for i in 5:
+		var a := (i - 2) * 1.02
+		var reach: float = size * [0.6, 0.88, 1.0, 0.88, 0.6][i]
+		var tip := Vector3(sin(a), 0.12, -cos(a)) * reach
+		var l := Vector3(sin(a - 0.42), 0.1, -cos(a - 0.42)) * reach * 0.52
+		var r := Vector3(sin(a + 0.42), 0.1, -cos(a + 0.42)) * reach * 0.52
+		var c := Color.WHITE
+		k.soft_tri([Vector3.ZERO, l, tip], up, [c.darkened(0.22), c, c], [Vector2(0, 0.4), Vector2(0, 0.8), Vector2(0, 1.0)])
+		k.soft_tri([Vector3.ZERO, tip, r], up, [c.darkened(0.3), c.darkened(0.08), c.darkened(0.08)], [Vector2(0, 0.4), Vector2(0, 1.0), Vector2(0, 0.8)])
+	k.soft_tri([Vector3(-0.012, 0, 0), Vector3(0.012, 0, 0), Vector3(0.02, 0.03, size * 0.55)], up, [Color(0.5, 0.45, 0.4), Color(0.5, 0.45, 0.4), Color(0.5, 0.45, 0.4)], [Vector2(0, 0.6), Vector2(0, 0.6), Vector2(0, 0.6)])
+	return k.commit(Surfaces.foliage())
 
 
 # --- 부스트 패드 --------------------------------------------------------------

@@ -33,7 +33,6 @@ func _decorate() -> void:
 	_build_wheel()
 	_build_tower()
 	_build_stars()
-	build_clouds(Color("c58ad6"), Color("8a4fb0"), 20, 90.0, 210.0)
 	build_signs(Color("2b2350"), CYAN, Color("4a4470"), 15.0)
 	build_arch(ArchBuilder.Style.NEON)
 
@@ -121,6 +120,8 @@ func _build_buildings(spots: Array[Transform3D]) -> void:
 	var box := BoxMesh.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/building.gdshader")
+	mat.set_shader_parameter(&"grain", Surfaces.GRAIN)
+	mat.set_shader_parameter(&"detail", Surfaces.DETAIL)
 	box.material = mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -213,22 +214,14 @@ func _neon_heart(glow: MeshKit, xf: Transform3D, size: float, color: Color, z: f
 # --- 볼거리 ------------------------------------------------------------------
 
 func _build_palms() -> void:
-	var k := MeshKit.new()
-	var trunk := Color("6d5a78")
+	var k := MeshKit.new().use_kind(Surfaces.Kind.BARK)
+	var trunk := Color("7d6a88")
 	for i in 5:
-		k.cone(Vector3(sin(i * 0.25) * 0.5, i * 1.9 - 0.3, 0), Vector3(sin((i + 1) * 0.25) * 0.5, (i + 1) * 1.9, 0), 0.42 - i * 0.04, 0.34 - i * 0.04, 6, trunk.lightened(0.05 * (i % 2)))
+		k.cone(Vector3(sin(i * 0.25) * 0.5, i * 1.9 - 0.3, 0), Vector3(sin((i + 1) * 0.25) * 0.5, (i + 1) * 1.9, 0), 0.42 - i * 0.04, 0.34 - i * 0.04, 8, trunk.lightened(0.05 * (i % 2)))
 	var top := Vector3(sin(1.25) * 0.5, 9.4, 0)
-	for i in 8:
-		var a := TAU * i / 8.0
-		var out := Vector3(cos(a), 0, sin(a))
-		var side := out.cross(Vector3.UP) * 0.62
-		var mid := top + out * 1.9 + Vector3.UP * 0.75
-		var tip := top + out * 3.7 - Vector3.UP * 0.7
-		var green := Color("2f9a7a") if i % 2 else Color("3bb086")
-		for flip in 2:
-			var s := side if flip else -side
-			k.tri(top, mid + s, mid - s, green)
-			k.tri(mid - s, mid + s, tip, green.darkened(0.1))
+	k.use_kind(Surfaces.Kind.LEAF)
+	for i in 15:
+		_palm_leaf(k, top, TAU * i / 15.0 + 0.2 * (i % 3), 3.9 - 0.35 * (i % 3), 0.9 - 0.75 * (i % 3), Color("2f9a7a") if i % 2 else Color("3bb086"))
 	var spots: Array[Transform3D] = []
 	var tries := 0
 	while spots.size() < 70 and tries < 900:
@@ -240,7 +233,26 @@ func _build_palms() -> void:
 			continue
 		var s := rng.randf_range(0.95, 1.15) * (p.y + 1.6) / 9.5
 		spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.05, s, 1.05)), Vector3(p.x, 0, p.z)))
-	scatter(k.commit(), spots, "Palms")
+	scatter(k.commit(Surfaces.foliage()), spots, "Palms", true, varied(spots.size()))
+
+
+## 야자 잎 한 줄기. 휜 줄기 양옆으로 가느다란 잎이 갈라진다.
+func _palm_leaf(k: MeshKit, top: Vector3, angle: float, length: float, rise: float, color: Color) -> void:
+	var out := Vector3(cos(angle), 0, sin(angle))
+	var side := Vector3(-out.z, 0, out.x)
+	var steps := 9
+	for s in steps:
+		var t0 := float(s) / steps
+		var t1 := float(s + 1) / steps
+		var p0 := top + out * length * t0 + Vector3.UP * (rise * sin(PI * t0 * 0.8) * 1.2 - 2.1 * t0 * t0)
+		var p1 := top + out * length * t1 + Vector3.UP * (rise * sin(PI * t1 * 0.8) * 1.2 - 2.1 * t1 * t1)
+		var wide := 0.95 * sin(PI * clampf(t0 * 0.85 + 0.15, 0.0, 1.0)) + 0.08
+		var sway := 0.12 * t0
+		for e: float in [-1.0, 1.0]:
+			var tip := p1 + side * e * wide + out * 0.35 + Vector3.DOWN * wide * 0.45
+			var n := (Vector3.UP + side * e * 0.5 + out * 0.2).normalized()
+			k.soft_tri([p0, p1, tip], [Vector3.UP, Vector3.UP, n], [color.darkened(0.2), color, color.lightened(0.12)],
+				[Vector2(sway, 0.4), Vector2(sway + 0.02, 0.6), Vector2(sway + 0.04, 1.0)])
 
 
 ## 천천히 도는 대관람차
@@ -249,7 +261,7 @@ func _build_wheel() -> void:
 	root.name = "FerrisWheel"
 	root.position = Vector3(wheel_at.x, 0, wheel_at.y)
 	add_child(root)
-	var stand := MeshKit.new()
+	var stand := MeshKit.new().use_kind(Surfaces.Kind.METAL)
 	for z: float in [-4.0, 4.0]:
 		for s: float in [-1.0, 1.0]:
 			stand.cone(Vector3(s * 15.0, 0, z * 1.6), Vector3(0, 42, z), 1.1, 0.7, 6, Color("5b5290"))
@@ -259,7 +271,7 @@ func _build_wheel() -> void:
 	spin.name = "Wheel"
 	spin.position = Vector3(0, 42, 0)
 	root.add_child(spin)
-	var rim := MeshKit.new()
+	var rim := MeshKit.new().use_kind(Surfaces.Kind.METAL)
 	var glow := MeshKit.new()
 	var upright := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)
 	for z: float in [-2.6, 2.6]:

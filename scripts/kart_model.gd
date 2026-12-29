@@ -46,23 +46,25 @@ func build() -> void:
 	_solid = 1.0
 	if racer == null:
 		return
-	_mesh_node(self, _made(&"body", MachineKit.body.bind(racer)), "Body")
+	if _meshes_made.is_empty() and not Engine.is_editor_hint():
+		_forge_all()
+	_mesh_node(self, _made(&"body"), "Body")
 	_add_wheels()
 
 	_driver = Node3D.new()
 	_driver.position = Vector3(0, 0.45, 0.2)
 	add_child(_driver)
-	_mesh_node(_driver, _made(&"driver", RacerKit.driver.bind(racer)), "Driver").position = -_driver.position
-	_eyes = _mesh_node(_driver, _made(&"eyes", RacerKit.eyes.bind(racer)), "Eyes")
+	_mesh_node(_driver, _made(&"driver"), "Driver").position = -_driver.position
+	_eyes = _mesh_node(_driver, _made(&"eyes"), "Eyes")
 	_eyes.position = -_driver.position
-	_dizzy = _mesh_node(_driver, _made(&"dizzy", RacerKit.dizzy_eyes.bind(racer)), "DizzyEyes")
+	_dizzy = _mesh_node(_driver, _made(&"dizzy"), "DizzyEyes")
 	_dizzy.position = -_driver.position
 	_dizzy.visible = false
 
 	_tail = Node3D.new()
 	_tail.position = Vector3(0, 0.78, 0.62)
 	add_child(_tail)
-	_mesh_node(_tail, _made(&"tail", RacerKit.tail.bind(racer)), "Tail")
+	_mesh_node(_tail, _made(&"tail"), "Tail")
 
 
 ## 매 물리 프레임 호출. steer 는 오른쪽이 +.
@@ -122,22 +124,45 @@ static func material() -> ShaderMaterial:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = preload("res://shaders/kart.gdshader")
+		_material.set_shader_parameter(&"detail", Surfaces.DETAIL)
 	return _material
 
 
+static func _parts(who: RacerData) -> Dictionary[StringName, Callable]:
+	return {&"body": MachineKit.body.bind(who), &"driver": RacerKit.driver.bind(who), &"eyes": RacerKit.eyes.bind(who),
+		&"dizzy": RacerKit.dizzy_eyes.bind(who), &"tail": RacerKit.tail.bind(who),
+		&"front_wheel": MachineKit.wheel.bind(who, MachineKit.FRONT_SIZE), &"rear_wheel": MachineKit.wheel.bind(who, MachineKit.REAR_SIZE)}
+
+
+## 게임을 켜고 처음 한 번, 모든 레이서의 부품을 여러 스레드가 나눠 만든다
+static func _forge_all() -> void:
+	var keys: Array[StringName] = []
+	var makers: Array[Callable] = []
+	for who: RacerData in Game.RACERS:
+		var parts := _parts(who)
+		for part in parts:
+			keys.append(StringName("%s/%s" % [who.id, part]))
+			makers.append(parts[part])
+	Surfaces.solid() # 스레드들이 서로 만들려고 다투지 않게 미리
+	var made: Array[Mesh] = []
+	made.resize(keys.size())
+	var forge := func(i: int) -> void: made[i] = makers[i].call()
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(forge, keys.size(), -1, true))
+	for i in keys.size():
+		_meshes_made[keys[i]] = made[i]
+
+
 ## 같은 모양을 두 번 만들지 않는다. 에디터에서는 색을 고치면 바로 보이도록 매번 새로 만든다.
-func _made(part: StringName, make: Callable) -> Mesh:
-	if Engine.is_editor_hint():
-		return make.call()
+func _made(part: StringName) -> Mesh:
 	var key := StringName("%s/%s" % [racer.id, part])
-	if not _meshes_made.has(key):
-		_meshes_made[key] = make.call()
+	if Engine.is_editor_hint() or not _meshes_made.has(key):
+		_meshes_made[key] = _parts(racer)[part].call()
 	return _meshes_made[key]
 
 
 func _add_wheels() -> void:
-	var front := _made(&"front_wheel", MachineKit.wheel.bind(racer, MachineKit.FRONT_SIZE))
-	var rear := _made(&"rear_wheel", MachineKit.wheel.bind(racer, MachineKit.REAR_SIZE))
+	var front := _made(&"front_wheel")
+	var rear := _made(&"rear_wheel")
 	for side: float in [-1.0, 1.0]:
 		var pivot := Node3D.new()
 		pivot.position = MachineKit.FRONT_WHEEL * Vector3(side, 1, 1)

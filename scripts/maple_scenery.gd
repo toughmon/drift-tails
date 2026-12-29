@@ -3,9 +3,8 @@ class_name MapleScenery
 extends TrackScenery
 ## 단풍 협곡의 배경: 황혼의 단풍 숲, 가운데를 흐르는 개울과 폭포. 도로가 개울을 두 번 건넌다.
 
-const GROUND: Array[Color] = [Color("b8702b"), Color("a9622a"), Color("c28136"), Color("9f6c30"), Color("b4582a")]
-const ROCK: Array[Color] = [Color("8d7a74"), Color("7c6a68"), Color("9c8880"), Color("9a6a52")]
-const BED: Array[Color] = [Color("7d7466"), Color("6b6459"), Color("8c8272")]
+## 낙엽 깔린 땅 셋, 절벽 둘
+const LAND: Array[Color] = [Color("b8702b"), Color("9c6430"), Color("c7572a"), Color("94807a"), Color("74605c")]
 const LEAVES: Array[Color] = [Color("b3261f"), Color("d64a1a"), Color("e5761c"), Color("e39a28")]
 const TRUNK := Color("6e4a30")
 const STREAM_HALF := 6.5
@@ -25,13 +24,12 @@ var _falls := 0
 
 func _decorate() -> void:
 	_trace_stream()
-	build_terrain(110.0)
+	build_terrain(Surfaces.ground(TrackTheme.Ground.LITTER, LAND), 110.0)
 	_build_water()
 	_build_trees()
 	_build_rocks()
 	_build_ground_leaves()
 	build_signs(Color("8a5a30"), Color("8fd8f5"), Color("6b4626"))
-	build_clouds(Color("ffd9bd"), Color("ff9d70"), 22, 110.0, 230.0)
 	_build_mountains()
 	_build_cabin()
 	build_arch(ArchBuilder.Style.WOOD)
@@ -88,10 +86,6 @@ func ground_height(x: float, z: float) -> float:
 		h += smoothstep(CORRIDOR + 1.0, 95.0, d) * (12.0 + 34.0 * bumps) # 협곡의 벽
 	var s := _stream_at(x, z)
 	return lerpf(h, minf(s.y - 1.7, h), 1.0 - smoothstep(STREAM_HALF, STREAM_HALF + 14.0, s.x))
-
-
-func ground_color(_y: float, up: float) -> Color:
-	return pick(ROCK) if up < 0.68 else pick(GROUND)
 
 
 func _build_water() -> void:
@@ -155,15 +149,12 @@ func _build_mist() -> void:
 	mat.scale_min = 0.6
 	mat.scale_max = 1.6
 	p.process_material = mat
-	var puff := SphereMesh.new()
-	puff.radius = 0.7
-	puff.height = 1.4
-	puff.radial_segments = 8
-	puff.rings = 4
-	var pm := StandardMaterial3D.new()
-	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pm.albedo_color = Color(1, 1, 1, 0.22)
-	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var puff := QuadMesh.new()
+	puff.size = Vector2.ONE * 3.0
+	var pm := ShaderMaterial.new()
+	pm.shader = preload("res://shaders/puff.gdshader")
+	pm.set_shader_parameter(&"grain", Surfaces.GRAIN)
+	pm.set_shader_parameter(&"density", 0.34)
 	puff.material = pm
 	p.draw_pass_1 = puff
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -180,9 +171,10 @@ func _build_trees() -> void:
 	var counts := [150, 160, 130, 60] # 진홍·주홍이 주인공, 노랑은 조금만
 	for i in LEAVES.size():
 		var spots := land_spots(counts[i], 19.0, 105.0, 0.85, 1.75, 0.2, 0.45, _in_stream)
-		scatter(PropKit.maple(LEAVES[i], TRUNK, 20 + i * 9), spots, "Maples%d" % i)
+		plant(func(fine: bool) -> Mesh: return PropKit.maple(LEAVES[i], TRUNK, 20 + i * 9, fine), spots, "Maples%d" % i, 0.14)
 	var greens: Array[Color] = [Color("5d6b2c"), Color("6f7a30"), Color("8a8a36"), Color("a39a3e")]
-	scatter(PropKit.pine(greens, TRUNK), land_spots(90, 30.0, 110.0, 1.0, 1.9, 0.4, 0.6, _in_stream), "Pines")
+	var pines := land_spots(90, 30.0, 110.0, 1.0, 1.9, 0.4, 0.6, _in_stream)
+	plant(func(fine: bool) -> Mesh: return PropKit.pine(greens, TRUNK, Color.TRANSPARENT, fine), pines, "Pines")
 	scatter(PropKit.bush(Color("d9541f"), Color("eb8f2a")), land_spots(120, 17.0, 60.0, 0.6, 1.3, 0.1, 0.4, _in_stream), "BushesOrange")
 	scatter(PropKit.bush(Color("b32c2c"), Color("cf4427")), land_spots(80, 17.0, 60.0, 0.6, 1.3, 0.1, 0.4, _in_stream), "BushesRed")
 
@@ -209,21 +201,66 @@ func _build_rocks() -> void:
 
 ## 갓길과 숲 바닥에 쌓인 낙엽
 func _build_ground_leaves() -> void:
-	var spots := shoulder_spots(1500, 9.4, 13.2, 0.7, 1.5)
+	var spots := shoulder_spots(2400, 9.4, 13.2, 0.55, 1.1)
 	var tints := PackedColorArray()
 	for i in spots.size():
 		spots[i].origin.y += 0.05
 		spots[i].basis = spots[i].basis * Basis(Vector3.RIGHT, rng.randf_range(-0.25, 0.25))
 		tints.append(pick(LEAVES))
-	scatter(RoadBuilder.leaf_mesh(), spots, "GroundLeaves", false, tints)
-	scatter(PropKit.grass_tuft(Color("e8b04a"), Color("cf8f30")), shoulder_spots(600, 10.4, 13.0, 0.6, 1.2), "GrassTufts", false)
+	scatter_along(RoadBuilder.leaf_mesh(), spots, "GroundLeaves", tints)
+	var thick := 1.0 if Quality.rich else 0.4
+	var grass := shoulder_spots(int(2600 * thick), 10.3, 13.2, 0.55, 1.15)
+	grass.append_array(land_spots(int(3600 * thick), 16.0, 44.0, 0.8, 1.6, 0.05, 0.45, _in_stream))
+	scatter_along(PropKit.grass_tuft(Color("b98a3a"), Color("e6b552")), grass, "Grass", varied(grass.size(), 0.25))
 
 
 func _build_mountains() -> void:
 	var k := MeshKit.new()
-	k.blob(Vector3(0, 0, 0), Vector3(120, 105, 90), Color("6f5f96"), 5, 8, 0.16, 41, -0.05, Basis(), 0.06)
-	k.blob(Vector3(105, -8, 25), Vector3(90, 72, 70), Color("8570a6"), 5, 8, 0.16, 42, -0.05, Basis(), 0.06)
+	_mesa(k, Vector3.ZERO, 96.0, 118.0, 41)
+	_mesa(k, Vector3(104, 0, 34), 62.0, 84.0, 42)
+	_mesa(k, Vector3(-84, 0, 52), 34.0, 100.0, 43)
 	build_far_mountains(k.commit(), 13, 480.0, 660.0, 0.9, 1.5, -10.0)
+
+
+## 층층이 깎인 탁자 모양 바위산. 자락 → 절벽 → 턱 → 절벽 → 평평한 꼭대기
+func _mesa(k: MeshKit, base: Vector3, radius: float, height: float, seed_value_: int) -> void:
+	# (중심에서의 거리, 높이, 물길에 파인 정도)
+	const PROFILE: Array[Vector3] = [Vector3(1.75, 0.0, 0.1), Vector3(1.42, 0.14, 0.3), Vector3(1.2, 0.27, 0.6), Vector3(1.13, 0.31, 1.0), Vector3(1.1, 0.4, 1.0),
+		Vector3(1.09, 0.49, 1.0), Vector3(1.0, 0.52, 0.8), Vector3(0.97, 0.6, 1.0), Vector3(0.96, 0.7, 1.0), Vector3(0.94, 0.8, 1.0), Vector3(0.86, 0.83, 0.8),
+		Vector3(0.84, 0.92, 0.9), Vector3(0.81, 1.0, 0.7), Vector3(0.45, 1.03, 0.2), Vector3(0.0, 1.04, 0.0)]
+	var gullies := FastNoiseLite.new()
+	gullies.seed = seed_value_
+	gullies.frequency = 0.03
+	gullies.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	gullies.fractal_octaves = 3
+	var sides := 72
+	var from := k.verts.size()
+	var grid: Array[PackedVector3Array] = []
+	for row in PROFILE:
+		var ring := PackedVector3Array()
+		for i in sides:
+			var out := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
+			var lobes := 1.0 + 0.22 * sin(2.0 * TAU * i / sides + seed_value_) + 0.1 * sin(5.0 * TAU * i / sides + seed_value_ * 2.0)
+			var cut := gullies.get_noise_3dv(out * radius + Vector3.UP * row.y * 18.0) * 0.17 * row.z
+			ring.append(base + out * radius * row.x * (lobes + cut) + Vector3.UP * height * (row.y + cut * 0.12))
+		grid.append(ring)
+	k.use_kind(Surfaces.Kind.ROCK)
+	for j in PROFILE.size() - 1:
+		for i in sides:
+			var i2 := (i + 1) % sides
+			var inside := base + Vector3.UP * height * minf(PROFILE[j].y, 0.9) * 0.9
+			k.quad_out(grid[j][i], grid[j][i2], grid[j + 1][i2], grid[j + 1][i], inside, Color.WHITE)
+	# 지층: 높이에 따라 색이 바뀌는 띠
+	const STRATA: Array[Color] = [Color("74608f"), Color("8d6f97"), Color("6a588c"), Color("9d7c9c"), Color("7a6596"), Color("8a6c92")]
+	k.recolor(from, func(p: Vector3, _kind: int) -> Color:
+		var y := (p.y - base.y) / height
+		if y > 0.995:
+			return Color("a8766f")
+		if y < 0.28:
+			return Color("8a6274").lerp(STRATA[0], y / 0.28)
+		var band := y * 11.0 + gullies.get_noise_3dv(p * 0.3) * 0.7
+		var n := STRATA.size()
+		return STRATA[posmod(floori(band), n)].lerp(STRATA[posmod(floori(band) + 1, n)], smoothstep(0.6, 1.0, band - floorf(band))))
 
 
 ## 숲속 통나무집
@@ -232,8 +269,8 @@ func _build_cabin() -> void:
 	var p := track.point(at, -outer_side() * 34.0)
 	var k := MeshKit.new()
 	PropKit.add_house(k, Transform3D(), Vector3(8, 4, 6), Color("a06a3a"), Color("6b3a2a"), Color("5a3620"), Color("ffd98a"))
-	k.box_at(Vector3(2.6, 6.6, 1.2), Vector3(0.9, 2.6, 0.9), Color("8b7d78"))
-	k.box_at(Vector3(0, 0.1, -4.4), Vector3(8, 0.3, 3.0), Color("8a5a30"))
+	k.use_kind(Surfaces.Kind.ROCK).box_at(Vector3(2.6, 6.6, 1.2), Vector3(0.9, 2.6, 0.9), Color("8b7d78"))
+	k.use_kind(Surfaces.Kind.PLANK, Vector3.RIGHT).box_at(Vector3(0, 0.1, -4.4), Vector3(8, 0.3, 3.0), Color("8a5a30"))
 	var node := mesh_node(k.commit(), "Cabin")
 	node.position = Vector3(p.x, ground_height(p.x, p.z) + 0.2, p.z)
 	node.rotation.y = track.yaw_at(at) + PI * 0.5 * outer_side()

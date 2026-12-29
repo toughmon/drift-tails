@@ -19,6 +19,7 @@ var _next_burst := 0.8
 
 
 func _ready() -> void:
+	Quality.apply(self)
 	SaveData.load_file()
 	if Game.last_order.is_empty(): # 이 씬만 바로 실행했을 때
 		Game.start_single(0)
@@ -83,7 +84,7 @@ func _build_stage() -> void:
 	k.use(ForgeKit.MATTE).plate(ForgeKit.at(Vector3(0, 7.6, 4.8)), Vector3(16.0, 2.6, 0.4), 0.06, Color("141738"))
 	k.use(ForgeKit.GOLD).plate(ForgeKit.at(Vector3(0, 6.3, 4.75)), Vector3(16.4, 0.2, 0.55), 0.05, Color("ffc53d"))
 	HanokKit.roof(k, ForgeKit.at(Vector3(0, 9.7, 4.8)), 11.6, 3.0, 2.6, 1.3)
-	RoadBuilder.add_mesh(self, k.commit(), "Stage").material_override = KartModel.material()
+	RoadBuilder.add_mesh(self, k.soften(0.02).commit(), "Stage").material_override = KartModel.material()
 	var far := ForgeKit.new()
 	HanokKit.moon(far, Vector3(52, 62, 260), 24.0)
 	HanokKit.ridge(far, 240, 300, 8, 48, Color("44407f"), 5)

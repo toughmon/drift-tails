@@ -19,6 +19,7 @@ var _tracks: Array[Button] = []
 
 
 func _ready() -> void:
+	ScreenKeys.fit_window(get_window())
 	SaveData.load_file()
 	Sound.apply_levels()
 	Sound.music(&"menu")
@@ -48,7 +49,10 @@ func _wire_buttons() -> void:
 		slider.max_value = SaveData.LEVELS
 		slider.value = SaveData.music_level if data[1] else SaveData.sfx_level
 		slider.value_changed.connect(_on_level.bind(data[1]))
-	%FullScreen.button_pressed = get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	var follow := func() -> void: %FullScreen.set_pressed_no_signal(ScreenKeys.is_full(get_window()))
+	follow.call()
+	get_window().size_changed.connect(follow) # F11 로 바꿨을 때도 버튼이 맞게 보이도록
+	tree_exiting.connect(func() -> void: get_window().size_changed.disconnect(follow))
 	%FullScreen.toggled.connect(func(on: bool) -> void: get_window().mode = Window.MODE_FULLSCREEN if on else Window.MODE_WINDOWED)
 	%Quit.pressed.connect(_quit)
 	# 태블릿에는 창 크기와 끝내기가 필요 없다

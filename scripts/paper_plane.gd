@@ -106,6 +106,7 @@ func _make_dash_trail() -> GPUParticles3D:
 	var dm := StandardMaterial3D.new()
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dm.vertex_color_use_as_albedo = true
+	dm.grow = true
 	dash.material = dm
 	p.draw_pass_1 = dash
 	p.position = Vector3(0, 0, 0.8)

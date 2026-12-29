@@ -210,3 +210,101 @@ static func _sweep(points: Array[Vector3], radii: Array[float], sides: int, smoo
 ## 곧은 막대나 가시
 func rod(from: Vector3, to: Vector3, r0: float, r1: float, color: Color, sides := 6, xf := Transform3D.IDENTITY) -> void:
 	horn([from, to], [r0, r1], color, sides, 1, xf)
+
+
+# --- 마무리 -----------------------------------------------------------------
+
+## 각진 모서리를 폭 width 만큼 둥글게 다듬어, 모서리를 따라 빛이 맺히게 한다. 마지막에 한 번 부른다.
+## 윤곽은 그대로 두고 면 가장자리에 띠를 둘러 노멀만 이웃 면과 이어 준다. 매끈한 부품과 빛나는 부품은 건드리지 않는다.
+func soften(width: float) -> ForgeKit:
+	if not Quality.rich: # 모서리를 둥글리면 면이 몇 배로 는다
+		return self
+	var count := verts.size() / 3
+	var ids := PackedInt32Array()
+	ids.resize(verts.size())
+	var seen: Dictionary[Vector3i, int] = {}
+	for i in verts.size():
+		var key := Vector3i((verts[i] * 4000.0).round())
+		var id: int = seen.get(key, -1)
+		if id < 0:
+			id = seen.size()
+			seen[key] = id
+		ids[i] = id
+	# 모서리마다 맞닿은 두 면을 찾는다
+	var first: Dictionary[int, int] = {}
+	var second: Dictionary[int, int] = {}
+	for i in verts.size():
+		if normals[i - i % 3] != normals[i - i % 3 + 1]:
+			continue
+		var edge := _edge(ids[i], ids[i - 2 if i % 3 == 2 else i + 1])
+		if not first.has(edge):
+			first[edge] = i / 3
+		elif not second.has(edge):
+			second[edge] = i / 3
+	var out_verts := PackedVector3Array()
+	var out_normals := PackedVector3Array()
+	var out_colors := PackedColorArray()
+	var out_uvs := PackedVector2Array()
+	for t in count:
+		var at := t * 3
+		var p: Array[Vector3] = [verts[at], verts[at + 1], verts[at + 2]]
+		var n := normals[at]
+		var bent: Array[Vector3] = [n, n, n] # 모서리(i → i+1)의 노멀
+		var sharp := 0
+		if n == normals[at + 1] and n == normals[at + 2] and colors[at].a > 0.5:
+			for e in 3:
+				var edge := _edge(ids[at + e], ids[at + (e + 1) % 3])
+				var other: int = second.get(edge, -1)
+				if other == t:
+					other = first[edge]
+				if other < 0:
+					continue
+				var turn := n.dot(normals[other * 3])
+				if turn < 0.985 and turn > -0.9:
+					bent[e] = (n + normals[other * 3]).normalized()
+					sharp |= 1 << e
+		if sharp == 0:
+			for i in 3:
+				out_verts.append(p[i])
+				out_normals.append(normals[at + i])
+			_paint(out_colors, out_uvs, at, 3)
+			continue
+		var ab := p[1] - p[0]
+		var bc := p[2] - p[1]
+		var ca := p[0] - p[2]
+		var dirs: Array[Vector3] = [ab.normalized(), bc.normalized(), ca.normalized()]
+		var area := ab.cross(ca).length()
+		var w := minf(width, 0.32 * area / (ab.length() + bc.length() + ca.length()))
+		var inner: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+		for i in 3:
+			var back := dirs[(i + 2) % 3]
+			var sine := maxf(dirs[i].cross(back).length(), 0.05)
+			var next_w := w if sharp & (1 << i) else 0.0
+			var last_w := w if sharp & (1 << ((i + 2) % 3)) else 0.0
+			inner[i] = p[i] + (dirs[i] * last_w - back * next_w) / sine
+		out_verts.append_array([inner[0], inner[1], inner[2]])
+		out_normals.append_array([n, n, n])
+		var made := 3
+		for e in 3:
+			if sharp & (1 << e) == 0:
+				continue
+			var j := (e + 1) % 3
+			out_verts.append_array([p[e], p[j], inner[j], p[e], inner[j], inner[e]])
+			out_normals.append_array([bent[e], bent[e], n, bent[e], n, n])
+			made += 6
+		_paint(out_colors, out_uvs, at, made)
+	verts = out_verts
+	normals = out_normals
+	colors = out_colors
+	uvs = out_uvs
+	return self
+
+
+static func _edge(a: int, b: int) -> int:
+	return mini(a, b) * 0x100000 + maxi(a, b)
+
+
+func _paint(out_colors: PackedColorArray, out_uvs: PackedVector2Array, at: int, count: int) -> void:
+	for i in count:
+		out_colors.append(colors[at])
+		out_uvs.append(uvs[at])

@@ -162,4 +162,5 @@ static func _tinted() -> StandardMaterial3D:
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
 	m.roughness = 0.6
+	m.grow = true
 	return m

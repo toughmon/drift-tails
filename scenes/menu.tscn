@@ -25,11 +25,24 @@ ambient_light_color = Color(0.56, 0.6, 0.95, 1)
 ambient_light_energy = 0.62
 tonemap_mode = 2
 tonemap_white = 1.7
+ssr_enabled = true
+ssr_max_steps = 48
+ssr_fade_in = 0.2
+ssr_fade_out = 1.5
+ssr_depth_tolerance = 0.4
+ssao_enabled = true
+ssao_radius = 0.9
+ssao_intensity = 1.8
+ssao_power = 1.35
+ssao_light_affect = 0.15
 glow_enabled = true
 glow_intensity = 0.55
 glow_strength = 0.95
 glow_bloom = 0.03
-glow_hdr_threshold = 0.95
+glow_hdr_threshold = 1.1
+adjustment_enabled = true
+adjustment_contrast = 1.07
+adjustment_saturation = 1.08
 
 [sub_resource type="Gradient" id="shade_ramp"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -57,7 +70,7 @@ transform = Transform3D(-0.78, 0.36, -0.51, 0, 0.817, 0.577, 0.625, 0.45, -0.637
 light_color = Color(0.93, 0.95, 1, 1)
 light_energy = 1.35
 shadow_enabled = true
-shadow_blur = 1.4
+shadow_blur = 0.7
 directional_shadow_mode = 0
 directional_shadow_max_distance = 60.0
 

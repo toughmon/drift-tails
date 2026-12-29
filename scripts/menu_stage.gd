@@ -23,6 +23,7 @@ var _wisps: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
+	Quality.apply(self)
 	_build_ground()
 	_build_night()
 	for racer in Game.RACERS:
@@ -118,36 +119,49 @@ func _light_ring(color: Color) -> void:
 # --- 달밤의 무대 --------------------------------------------------------------
 
 func _build_ground() -> void:
-	var k := ForgeKit.new()
+	var stone := MeshKit.new().use_kind(Surfaces.Kind.CONCRETE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
 	# 박석을 깐 마당: 줄마다 어긋난 넓은 돌
-	k.use(Vector3(0.0, 0.8, 0.0))
 	for row in 36:
 		var z := -16.0 + row * 2.4
 		for c in 26:
 			var x := -39.0 + c * 3.0 + (1.5 if row % 2 else 0.0)
 			if absf(x + 1.5) < ROAD:
 				continue
-			var stone := Color("3a4068").lerp(Color("4b5282"), rng.randf())
 			var h := rng.randf_range(0.0, 0.03)
-			k._quad_to(Vector3(x + 0.05, h, z + 0.05), Vector3(x + 2.95, h, z + 0.05), Vector3(x + 2.95, h, z + 2.35), Vector3(x + 0.05, h, z + 2.35), Vector3.UP, stone)
-	k._quad_to(Vector3(-160, -0.06, -30), Vector3(160, -0.06, -30), Vector3(160, -0.06, 150), Vector3(-160, -0.06, 150), Vector3.UP, Color("232746"))
-	# 성문까지 뻗은 도로와 연석
-	k.use(Vector3(0.15, 0.42, 0.0))
-	for i in 28:
-		var z := -16.0 + i * 3.2
-		k._quad_to(Vector3(-ROAD, 0.0, z), Vector3(ROAD, 0.0, z), Vector3(ROAD, 0.0, z + 3.2), Vector3(-ROAD, 0.0, z + 3.2), Vector3.UP, Color("2b2d42") if i % 2 else Color("2e3047"))
+			stone.box(Transform3D(Basis(), Vector3(x + 1.5, h - 0.1, z + 1.2)), Vector3(2.92, 0.2, 2.32), Color("3a4068").lerp(Color("4b5282"), rng.randf()))
+	stone.box(Transform3D(Basis(), Vector3(0, -0.56, 60)), Vector3(320, 1.0, 180), Color("232746"))
+	stone.kind = Surfaces.Kind.PAINT
+	for i in 28: # 연석
 		for s: float in [-1.0, 1.0]:
-			k.plate(ForgeKit.at(Vector3(s * ROAD, 0.04, z + 1.6)), Vector3(0.62, 0.12, 3.18), 0.03, Color("c9302f") if i % 2 else Color("e9e6f2"))
-	# 출발선
+			stone.box(Transform3D(Basis(), Vector3(s * ROAD, 0.04, -14.4 + i * 3.2)), Vector3(0.62, 0.12, 3.18), Color("c9302f") if i % 2 else Color("e9e6f2"))
+	RoadBuilder.add_mesh(self, stone.commit(), "Yard")
+	# 성문까지 뻗은 젖은 도로. 하늘과 등불이 비친다.
+	var tar := MeshKit.new()
+	_tar(tar, Rect2(-ROAD, -16.0, ROAD * 2.0, 90.0), 0.0, Color("3a3d58"))
+	tar.kind = Surfaces.Kind.LINE
 	for row in 3:
 		for c in 28:
-			k._quad_to(Vector3(-ROAD + c * 0.6, 0.012, -5.6 + row * 0.6), Vector3(-ROAD + (c + 1) * 0.6, 0.012, -5.6 + row * 0.6), Vector3(-ROAD + (c + 1) * 0.6, 0.012, -5.0 + row * 0.6), Vector3(-ROAD + c * 0.6, 0.012, -5.0 + row * 0.6), Vector3.UP, Color("e9e6f2") if (row + c) % 2 else Color("191a28"))
-	k.use(ForgeKit.GLOW)
+			_tar(tar, Rect2(-ROAD + c * 0.6, -5.6 + row * 0.6, 0.6, 0.6), 0.006, Color("e9e6f2") if (row + c) % 2 else Color("191a28"))
+	var look := TrackTheme.new()
+	look.asphalt = Color("3a3d58")
+	look.skirt = Color("4b5282")
+	look.wet = true
+	var wet := Surfaces.road(look, ROAD)
+	wet.set_shader_parameter(&"strength", 0.1)
+	RoadBuilder.add_mesh(self, tar.commit(wet), "Road", false)
+	var k := ForgeKit.new().use(ForgeKit.GLOW)
 	for s: float in [-1.0, 1.0]: # 길을 따라 흐르는 빛줄기
 		k.plate(ForgeKit.at(Vector3(s * (ROAD - 0.6), 0.015, 20.0)), Vector3(0.09, 0.02, 72.0), 0.004, Color("35c8ff"))
-	_add(k.commit(), "Ground")
+	_add(k.commit(), "Lines", false)
+
+
+static func _tar(k: MeshKit, r: Rect2, y: float, color: Color) -> void:
+	var p := r.position
+	var q := r.end
+	k.quad_uv(Vector3(p.x, y, q.y), Vector3(p.x, y, p.y), Vector3(q.x, y, p.y), Vector3(q.x, y, q.y), color,
+		Vector2(p.x, q.y), Vector2(p.x, p.y), Vector2(q.x, p.y), Vector2(q.x, q.y))
 
 
 func _build_night() -> void:
@@ -159,7 +173,7 @@ func _build_night() -> void:
 		# 성문에서 양옆으로 이어지는 담
 		k.use(ForgeKit.MATTE).plate(ForgeKit.at(Vector3(s * 32.0, 2.0, 51)), Vector3(36, 4.0, 1.4), 0.1, HanokKit.STONE.darkened(0.4))
 		HanokKit.roof(k, ForgeKit.at(Vector3(s * 32.0, 4.0, 51)), 18.4, 1.7, 1.2, 0.35)
-	_add(k.commit(), "Palace")
+	_add(k.soften(0.02).commit(), "Palace")
 	var far := ForgeKit.new()
 	HanokKit.moon(far, Vector3(-138, 92, 380), 42.0)
 	HanokKit.ridge(far, 330, 420, 34, 92, Color("5a4c96"), 3)

@@ -68,6 +68,7 @@ static func _get_mesh(which: Kind) -> ArrayMesh:
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 0.12 if honey else 0.06
 	mat.metallic_specular = 0.8
+	mat.grow = true
 	if honey:
 		mat.emission_enabled = true
 		mat.emission = Color("b86a00")

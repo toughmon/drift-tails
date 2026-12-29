@@ -42,7 +42,7 @@ static func driver(racer: RacerData) -> ArrayMesh:
 			_tiger(k, racer)
 		_:
 			_dokkaebi(k, racer)
-	return k.commit()
+	return k.soften(MachineKit.EDGE * 0.7).commit()
 
 
 # --- 눈 --------------------------------------------------------------------
@@ -66,7 +66,7 @@ static func eyes(racer: RacerData) -> ArrayMesh:
 			rim.append(p * 1.32 + Vector2(0, h * 0.06))
 		k.use(ForgeKit.MATTE).slab(spot, rim, 0.05, 0.01, BLACK)
 		k.use(ForgeKit.GLOW).slab(spot * Transform3D(Basis(), Vector3(0, 0, -0.016)), line, 0.05, 0.012, racer.glow_color)
-	return k.commit()
+	return k.soften(MachineKit.EDGE * 0.7).commit()
 
 
 ## 어지러울 때: 눈 자리에 빛나는 고리가 돈다
@@ -78,7 +78,7 @@ static func dizzy_eyes(racer: RacerData) -> ArrayMesh:
 		k.use(ForgeKit.MATTE).lathe(spot * Transform3D(Basis(Vector3.UP, PI / 2), Vector3.ZERO), PackedVector2Array([Vector2(-0.02, 0.0), Vector2(-0.02, 0.1), Vector2(0.02, 0.1), Vector2(0.02, 0.0)]), BLACK, 16)
 		k.use(ForgeKit.GLOW).ring(face, 0.078, 0.012, racer.glow_color, 18, 6)
 		k.ring(face, 0.036, 0.012, racer.glow_color, 12, 6)
-	return k.commit()
+	return k.soften(MachineKit.EDGE * 0.7).commit()
 
 
 # --- 갑옷 입은 몸 --------------------------------------------------------------
@@ -533,4 +533,4 @@ static func tail(racer: RacerData) -> ArrayMesh:
 				var dir := (to - from).normalized()
 				var out := dir.cross(Vector3.UP).normalized().rotated(dir, TAU * (i % 3) / 3.0 + (i / 3) * 1.0)
 				k.rod(c + out * 0.08, c + out * 0.2, 0.034, 0.0, IVORY, 5)
-	return k.commit()
+	return k.soften(MachineKit.EDGE * 0.7).commit()

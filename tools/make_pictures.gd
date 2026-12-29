@@ -73,7 +73,7 @@ func _faces() -> void:
 
 ## 투명한 배경에 빛만 있는 사진관. side = 앞쪽 빛이 비추는 방향 (PI 면 +Z 쪽에서)
 func _make_studio(side := 0.0) -> SubViewport:
-	var view := _make_view(Vector2i(512, 512), true)
+	var view := _make_view(Vector2i(1024, 1024), true)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -97,7 +97,7 @@ func _snap(view: SubViewport, path: String) -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var image := view.get_texture().get_image()
-	image.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+	image.resize(512, 512, Image.INTERPOLATE_LANCZOS)
 	image.save_png(path)
 
 
@@ -145,7 +145,7 @@ func _items() -> void:
 
 func _tracks() -> void:
 	for info in Game.TRACKS:
-		var view := _make_view(Vector2i(1280, 800), false)
+		var view := _make_view(Vector2i(1920, 1200), false)
 		var track: Track = load("res://scenes/tracks/%s.tscn" % info.id).instantiate()
 		view.add_child(track)
 		var camera := Camera3D.new()
@@ -160,7 +160,7 @@ func _tracks() -> void:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var image := view.get_texture().get_image()
-		image.resize(640, 400, Image.INTERPOLATE_LANCZOS)
+		image.resize(1120, 700, Image.INTERPOLATE_LANCZOS)
 		image.save_webp("res://assets/thumbs/%s.webp" % info.id, true, 0.9)
 		view.queue_free()
 		await process_frame
@@ -168,7 +168,7 @@ func _tracks() -> void:
 
 ## 밤하늘 네모 위에 보름달과 도깨비, 뒤로 흐르는 꼬리 리본
 func _icon() -> void:
-	var view := _make_view(Vector2i(512, 512), true)
+	var view := _make_view(Vector2i(1024, 1024), true)
 	var board := Control.new()
 	board.size = Vector2(512, 512)
 	view.add_child(board)
@@ -196,6 +196,6 @@ func _icon() -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var image := view.get_texture().get_image()
-	image.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+	image.resize(512, 512, Image.INTERPOLATE_LANCZOS)
 	image.save_png("res://assets/icon.png")
 	view.queue_free()

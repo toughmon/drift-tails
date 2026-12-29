@@ -55,6 +55,7 @@ func _ready() -> void:
 		var fm := StandardMaterial3D.new()
 		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		fm.albedo_color = Color.WHITE
+		fm.grow = true
 		flake.material = fm
 		draw_pass_1 = flake
 	process_material = mat

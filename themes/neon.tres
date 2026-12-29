@@ -9,6 +9,7 @@ line = Color(0.8471, 0.902, 1, 1)
 kerb_a = Color(1, 0.3098, 0.6588, 1)
 kerb_b = Color(0.949, 0.9255, 1, 1)
 wet = true
+ground = 3
 shoulder_a = Color(0.3294, 0.3137, 0.4863, 1)
 shoulder_b = Color(0.2902, 0.2745, 0.4392, 1)
 skirt = Color(0.3647, 0.3412, 0.5647, 1)

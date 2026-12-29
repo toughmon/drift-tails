@@ -3,29 +3,29 @@ class_name MeshKit
 extends RefCounted
 ## 로우폴리 플랫 셰이딩 메시를 코드로 쌓는 작은 도구.
 ## 삼각형마다 노멀을 따로 두고 색은 버텍스 컬러로 넣어서, 모델 하나가 드로우콜 하나가 된다.
+## kind 를 바꿔 가며 찍으면 바위·나무·금속 같은 재질이 색의 투명도에 함께 담긴다 (Surfaces 참고).
 
 var verts := PackedVector3Array()
 var normals := PackedVector3Array()
 var colors := PackedColorArray()
 ## 셰이더가 필요한 메시에서만 채운다 (버텍스 수와 같을 때만 저장된다)
 var uvs := PackedVector2Array()
+## 지금부터 찍는 면의 재질
+var kind := Surfaces.Kind.PAINT
+## 나뭇결이 흐르는 방향. ZERO 면 box 는 가장 긴 쪽, 나머지는 위쪽
+var grain := Vector3.ZERO
 
-static var _material: StandardMaterial3D
 static var _glow: StandardMaterial3D
 
 
-## 모든 로우폴리 모델이 함께 쓰는 버텍스 컬러 머티리얼
-static func shared_material() -> StandardMaterial3D:
-	if _material == null:
-		_material = StandardMaterial3D.new()
-		_material.vertex_color_use_as_albedo = true
-		_material.vertex_color_is_srgb = true
-		_material.roughness = 0.85
-		_material.metallic_specular = 0.25
-	return _material
+## 각진 배경 물체가 함께 쓰는 머티리얼
+static func shared_material() -> Material:
+	return Surfaces.solid()
 
 
 ## 스스로 빛나는 부분(네온관·전등·창문)에 쓰는 머티리얼
+## grow 는 크기 0 으로 켜 둔다. 켜져 있어야 깊이 단계까지 자기 셰이더로 그려서, AMD 에서 검게 깨지지 않는다.
+## 불투명한 StandardMaterial3D 를 새로 만들 때는 모두 이렇게 한다.
 static func glow_material() -> StandardMaterial3D:
 	if _glow == null:
 		_glow = StandardMaterial3D.new()
@@ -33,6 +33,7 @@ static func glow_material() -> StandardMaterial3D:
 		_glow.vertex_color_use_as_albedo = true
 		_glow.vertex_color_is_srgb = true
 		_glow.albedo_color = Color(1.7, 1.7, 1.7)
+		_glow.grow = true
 	return _glow
 
 
@@ -50,6 +51,8 @@ static func multimesh(mesh: Mesh, spots: Array[Transform3D], tints := PackedColo
 
 
 func commit(material: Material = null) -> ArrayMesh:
+	if not uvs.is_empty() and uvs.size() < verts.size():
+		uvs.resize(verts.size())
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -66,12 +69,46 @@ func commit(material: Material = null) -> ArrayMesh:
 ## 앞에서 볼 때 시계 방향 (Godot 앞면 규칙)
 func tri(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	var n := (c - a).cross(b - a).normalized()
+	if kind != Surfaces.Kind.PAINT:
+		color.a = 1.0 - kind / 32.0
+		if kind in Surfaces.GRAINED:
+			_add_grain(a, b, c, n)
 	verts.append(a)
 	verts.append(b)
 	verts.append(c)
 	for i in 3:
 		normals.append(n)
 		colors.append(color)
+
+
+## 결을 따라가는 좌표: x = 결을 가로지르는 거리, y = 결의 반대 방향으로 간 거리 (m)
+func _add_grain(a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+	var along := (grain if grain else Vector3.UP)
+	along = along - n * along.dot(n)
+	along = along.normalized() if along.length_squared() > 0.01 else n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.UP).normalized()
+	var across := along.cross(n)
+	uvs.resize(verts.size())
+	uvs.append(Vector2(a.dot(across), -a.dot(along)))
+	uvs.append(Vector2(b.dot(across), -b.dot(along)))
+	uvs.append(Vector2(c.dot(across), -c.dot(along)))
+
+
+## from 번째 꼭짓점부터 자리에 따라 다시 칠한다. 면마다 뚝뚝 끊기지 않고 색이 이어진다.
+## tone(자리, 재질) -> Color
+func recolor(from: int, tone: Callable) -> void:
+	for i in range(from, verts.size()):
+		var old := colors[i]
+		colors[i] = Color(tone.call(verts[i], roundi((1.0 - old.a) * 32.0)) as Color, old.a)
+
+
+## 꼭짓점마다 노멀·색·UV 를 따로 주는 삼각형. 잎처럼 얇고 부드럽게 물드는 조각용.
+func soft_tri(points: Array[Vector3], facing: Array[Vector3], tints: Array[Color], tags: Array[Vector2]) -> void:
+	uvs.resize(verts.size())
+	for i in 3:
+		verts.append(points[i])
+		normals.append(facing[i])
+		colors.append(Color(tints[i], 1.0 - kind / 32.0))
+		uvs.append(tags[i])
 
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
@@ -109,12 +146,16 @@ func box(xf: Transform3D, size: Vector3, color: Color) -> void:
 			for z: float in [-h.z, h.z]:
 				p.append(xf * Vector3(x, y, z))
 	var c := xf.origin
+	var given := grain
+	if grain == Vector3.ZERO and kind != Surfaces.Kind.PAINT:
+		grain = xf.basis[size.max_axis_index()]
 	quad_out(p[0], p[1], p[3], p[2], c, color)
 	quad_out(p[4], p[5], p[7], p[6], c, color)
 	quad_out(p[0], p[1], p[5], p[4], c, color)
 	quad_out(p[2], p[3], p[7], p[6], c, color)
 	quad_out(p[0], p[2], p[6], p[4], c, color)
 	quad_out(p[1], p[3], p[7], p[5], c, color)
+	grain = given
 
 
 func box_at(center: Vector3, size: Vector3, color: Color) -> void:
@@ -172,6 +213,13 @@ func cone(base: Vector3, tip: Vector3, base_r: float, top_r: float, sides: int, 
 			var t1 := tip + d1 * top_r
 			quad_out(b0, b1, t1, t0, mid, color)
 			tri_out(t0, t1, tip, mid, color)
+
+
+## 재질과 결을 골라 이어서 찍는다: k.use_kind(WOOD).box(...)
+func use_kind(value: Surfaces.Kind, along := Vector3.ZERO) -> MeshKit:
+	kind = value
+	grain = along
+	return self
 
 
 ## 각진 구. jitter 로 바위처럼 울퉁불퉁하게, flat_bottom 으로 아랫면을 자른다.

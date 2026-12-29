@@ -9,6 +9,8 @@
 [ext_resource type="Shader" path="res://shaders/ribbon.gdshader" id="7"]
 [ext_resource type="Script" path="res://scripts/kart_audio.gd" id="8"]
 [ext_resource type="Script" path="res://scripts/wind_swirl.gd" id="9"]
+[ext_resource type="Shader" path="res://shaders/puff.gdshader" id="10"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="11"]
 
 [sub_resource type="SphereShape3D" id="body_shape"]
 radius = 0.8
@@ -27,19 +29,14 @@ point_count = 2
 [sub_resource type="CurveTexture" id="shrink_tex"]
 curve = SubResource("shrink_curve")
 
-[sub_resource type="StandardMaterial3D" id="puff_mat"]
-vertex_color_use_as_albedo = true
-roughness = 1.0
-emission_enabled = true
-emission = Color(0.8, 0.86, 0.92, 1)
-emission_energy_multiplier = 0.3
+[sub_resource type="ShaderMaterial" id="puff_mat"]
+shader = ExtResource("10")
+shader_parameter/grain = ExtResource("11")
+shader_parameter/density = 0.8
 
-[sub_resource type="SphereMesh" id="puff_mesh"]
+[sub_resource type="QuadMesh" id="puff_mesh"]
 material = SubResource("puff_mat")
-radius = 0.3
-height = 0.6
-radial_segments = 7
-rings = 4
+size = Vector2(1.25, 1.25)
 
 [sub_resource type="ParticleProcessMaterial" id="smoke_proc"]
 emission_shape = 3
@@ -57,13 +54,14 @@ scale_curve = SubResource("puff_tex")
 shading_mode = 0
 vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
+grow = true
 
 [sub_resource type="CylinderMesh" id="flame_mesh"]
 material = SubResource("flame_mat")
 top_radius = 0.0
 bottom_radius = 0.24
 height = 1.0
-radial_segments = 5
+radial_segments = 14
 rings = 1
 
 [sub_resource type="Gradient" id="flame_grad"]
@@ -125,10 +123,10 @@ color = Color(0.36, 0.95, 0.75, 1)
 
 [sub_resource type="SphereMesh" id="orb_mesh"]
 material = SubResource("flame_mat")
-radius = 0.13
-height = 0.26
-radial_segments = 6
-rings = 3
+radius = 0.1
+height = 0.2
+radial_segments = 14
+rings = 7
 
 [sub_resource type="ParticleProcessMaterial" id="dust_proc"]
 emission_shape = 3
@@ -148,6 +146,7 @@ scale_curve = SubResource("shrink_tex")
 vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
 roughness = 1.0
+grow = true
 
 [sub_resource type="ParticleProcessMaterial" id="heart_proc"]
 emission_shape = 1
@@ -166,7 +165,7 @@ color = Color(1, 0.45, 0.62, 1)
 
 [sub_resource type="PrismMesh" id="dust_mesh"]
 material = SubResource("dust_mat")
-size = Vector3(0.26, 0.26, 0.1)
+size = Vector3(0.2, 0.24, 0.04)
 
 [sub_resource type="ParticleProcessMaterial" id="splash_proc"]
 resource_local_to_scene = true
@@ -184,12 +183,19 @@ scale_min = 0.6
 scale_max = 1.4
 scale_curve = SubResource("shrink_tex")
 
+[sub_resource type="StandardMaterial3D" id="drop_mat"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+roughness = 0.12
+metallic_specular = 0.7
+grow = true
+
 [sub_resource type="SphereMesh" id="drop_mesh"]
-material = SubResource("dust_mat")
-radius = 0.16
-height = 0.44
-radial_segments = 6
-rings = 4
+material = SubResource("drop_mat")
+radius = 0.13
+height = 0.36
+radial_segments = 16
+rings = 8
 
 [sub_resource type="ParticleProcessMaterial" id="spring_proc"]
 emission_shape = 1

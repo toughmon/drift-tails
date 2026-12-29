@@ -18,7 +18,7 @@ static func add_rails(root: Node3D, track: Track, count: int) -> void:
 
 
 static func _metal(root: Node3D, track: Track, count: int) -> void:
-	var k := MeshKit.new()
+	var k := MeshKit.new().use_kind(Surfaces.Kind.METAL)
 	var rail := track.theme.rail_color
 	var post := track.theme.post_color
 	# W자 가드레일 단면: [안쪽으로 튀어나온 정도, 높이]
@@ -38,12 +38,17 @@ static func _metal(root: Node3D, track: Track, count: int) -> void:
 			k.quad_out(track.point(a, base, 0.42), track.point(b, base, 0.42), track.point(b, base, 0.88), track.point(a, base, 0.88),
 				track.point(a, base - s * 2.0, 0.64), post)
 			if i % 2 == 0:
-				k.box(track.surface_transform(a, base + s * 0.1).translated_local(Vector3(0, 0.35, 0)), Vector3(0.16, 1.0, 0.16), post)
+				var at := track.surface_transform(a, base + s * 0.1)
+				k.box(at.translated_local(Vector3(0, 0.35, 0)), Vector3(0.1, 1.05, 0.18), post)
+				k.box(at.translated_local(Vector3(-s * 0.13, 0.64, 0)), Vector3(0.05, 0.09, 0.09), post.darkened(0.2)) # 볼트
+				# 기둥머리의 반사판. 왼쪽은 노랑, 오른쪽은 빨강
+				k.use_kind(Surfaces.Kind.GLASS).box(at.translated_local(Vector3(-s * 0.02, 0.97, 0)), Vector3(0.12, 0.13, 0.05), Color("ffb52e") if s < 0.0 else Color("ff4b3a"))
+				k.use_kind(Surfaces.Kind.METAL)
 	RoadBuilder.add_mesh(root, k.commit(), "Guardrail")
 
 
 static func _wood(root: Node3D, track: Track) -> void:
-	var k := MeshKit.new()
+	var k := MeshKit.new().use_kind(Surfaces.Kind.WOOD)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8
 	var theme := track.theme
@@ -57,11 +62,19 @@ static func _wood(root: Node3D, track: Track) -> void:
 			var tone := theme.post_color.lightened(rng.randf() * 0.1)
 			var post := Transform3D(Basis(Vector3.UP, track.yaw_at(a) + rng.randf_range(-0.12, 0.12)), track.point(a, base))
 			k.box(post.translated_local(Vector3(0, 0.45, 0)), Vector3(0.36, 1.7, 0.36), tone)
-			k.box(post.translated_local(Vector3(0, 1.36, 0)), Vector3(0.44, 0.14, 0.44), theme.post_cap)
+			if theme.ground == TrackTheme.Ground.SNOW:
+				k.use_kind(Surfaces.Kind.SNOW).box(post.translated_local(Vector3(0, 1.37, 0)), Vector3(0.44, 0.16, 0.44), theme.post_cap)
+				k.use_kind(Surfaces.Kind.WOOD)
+			else: # 비가 흘러내리게 깎은 기둥머리
+				k.cone(post * Vector3(0, 1.29, 0), post * Vector3(0, 1.5, 0), 0.3, 0.06, 4, theme.post_cap, PI * 0.25 + track.yaw_at(a))
 			for h: float in [0.5, 0.98]:
 				var p := track.point(a, base - s * 0.12, h + rng.randf_range(-0.05, 0.05))
 				var q := track.point(b, base - s * 0.12, h + rng.randf_range(-0.05, 0.05))
 				_beam(k, p, q, Vector2(0.1, 0.22), theme.rail_color.lightened(rng.randf() * 0.12))
+				if theme.ground == TrackTheme.Ground.SNOW and h > 0.6: # 가로대 위에 얹힌 눈
+					k.use_kind(Surfaces.Kind.SNOW)
+					_beam(k, p + Vector3.UP * 0.13, q + Vector3.UP * 0.13, Vector2(0.13, 0.07), theme.post_cap)
+					k.use_kind(Surfaces.Kind.WOOD)
 	RoadBuilder.add_mesh(root, k.commit(), "Fence")
 
 
@@ -71,7 +84,7 @@ static func _beam(k: MeshKit, p: Vector3, q: Vector3, size: Vector2, color: Colo
 
 
 static func _neon(root: Node3D, track: Track, count: int) -> void:
-	var wall := MeshKit.new()
+	var wall := MeshKit.new().use_kind(Surfaces.Kind.CONCRETE)
 	var glow := MeshKit.new()
 	var step := track.length / count
 	var concrete := track.theme.rail_color

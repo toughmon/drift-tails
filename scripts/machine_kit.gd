@@ -4,6 +4,7 @@ extends RefCounted
 ## 설화 레이서들이 타는 머신. 뼈대와 바퀴만 같은 틀을 쓰고 차체는 여덟 대가 모두 다르다.
 ## 앞 = -Z, 바닥 = y 0. 배기구 끝은 z 1.7 근처 (부스트 불꽃이 나오는 자리).
 
+const EDGE := 0.017 ## 모서리를 둥글리는 폭 (m)
 const FRONT_WHEEL := Vector3(0.86, 0.33, -0.96)
 const REAR_WHEEL := Vector3(0.9, 0.42, 0.88)
 const FRONT_SIZE := Vector2(0.33, 0.3) ## 반지름, 폭
@@ -34,7 +35,7 @@ static func body(racer: RacerData) -> ArrayMesh:
 			_tiger(k, racer)
 		_:
 			_dokkaebi(k, racer)
-	return k.commit()
+	return k.soften(EDGE).commit()
 
 
 # --- 바퀴 ------------------------------------------------------------------
@@ -57,7 +58,7 @@ static func wheel(racer: RacerData, size: Vector2) -> ArrayMesh:
 			var turn := Transform3D(Basis(Vector3.RIGHT, TAU * i / blades), Vector3(s * h * 0.84, 0, 0)) * Transform3D(Basis(Vector3.UP, PI / 2), Vector3.ZERO)
 			k.use(ForgeKit.STEEL).slab(turn, [Vector2(-r * 0.07, r * 0.1), Vector2(r * 0.1, r * 0.1), Vector2(r * 0.2, r * 0.58), Vector2(r * 0.02, r * 0.6)], 0.05, 0.014, STEEL if racer.id != &"crow" else racer.trim_color)
 		k.lathe(Transform3D.IDENTITY, PackedVector2Array([Vector2(s * h * 1.08, 0.0), Vector2(s * h * 1.02, r * 0.16), Vector2(s * h * 0.8, r * 0.2)]) if s > 0.0 else PackedVector2Array([Vector2(s * h * 0.8, r * 0.2), Vector2(s * h * 1.02, r * 0.16), Vector2(s * h * 1.08, 0.0)]), racer.trim_color, 12)
-	return k.commit()
+	return k.soften(EDGE).commit()
 
 
 # --- 뼈대 ------------------------------------------------------------------

@@ -38,6 +38,7 @@ static func _puffy(rim: PackedVector2Array, depth: float) -> ArrayMesh:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
+	mat.grow = true
 	return k.commit(mat)
 
 

@@ -24,7 +24,7 @@ static func _made(id: StringName, build: Callable) -> ArrayMesh:
 	if not _cache.has(id):
 		var k := ForgeKit.new()
 		build.call(k)
-		_cache[id] = k.commit(KartModel.material())
+		_cache[id] = k.soften(0.014).commit(KartModel.material())
 	return _cache[id]
 
 

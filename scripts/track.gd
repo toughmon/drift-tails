@@ -36,11 +36,13 @@ var _positions := PackedVector3Array()
 var _forwards := PackedVector3Array()
 var _yaws := PackedFloat32Array()
 var _curvatures := PackedFloat32Array()
+var _into_path := Transform3D.IDENTITY
 
 @onready var path: Path3D = $Path
 
 
 func _ready() -> void:
+	Quality.apply(self)
 	if theme == null:
 		theme = TrackTheme.new()
 	rebuild()
@@ -60,6 +62,7 @@ func rebuild() -> void:
 
 func _bake() -> void:
 	var curve := path.curve
+	_into_path = path.global_transform.affine_inverse()
 	length = curve.get_baked_length()
 	var n := int(length / STEP)
 	_positions.resize(n)
@@ -112,7 +115,7 @@ func curvature_at(at: float) -> float:
 
 ## 트랙 전체에서 가장 가까운 오프셋
 func closest_offset(world_pos: Vector3) -> float:
-	return path.curve.get_closest_offset(path.to_local(world_pos))
+	return path.curve.get_closest_offset(_into_path * world_pos)
 
 
 ## 직전 오프셋 근처에서만 찾는다. 고가도로처럼 길이 위아래로 겹쳐도 다른 층과 헷갈리지 않는다.

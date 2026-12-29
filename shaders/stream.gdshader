@@ -30,7 +30,11 @@ void fragment() {
 	float shore = smoothstep(0.62, 0.95, across + n * 0.25);
 	vec3 water = mix(deep, shallow, clamp(n * 0.8 + across * 0.3, 0.0, 1.0));
 	ALBEDO = mix(water, foam, clamp(line * 0.85 + shore * 0.35 * (1.0 - steep), 0.0, 1.0));
-	ROUGHNESS = 0.18;
+	float e = 0.02;
+	float nx = noise(vec2((UV.x + e) * 7.0, flow * 0.28)) * 0.65 + noise(vec2((UV.x + e) * 17.0, flow * 0.7)) * 0.35;
+	float ny = noise(vec2(UV.x * 7.0, (flow + 0.3) * 0.28)) * 0.65 + noise(vec2(UV.x * 17.0, (flow + 0.3) * 0.7)) * 0.35;
+	NORMAL = normalize(NORMAL + ((VIEW_MATRIX * vec4(n - nx, 0.0, n - ny, 0.0)).xyz) * 1.6);
+	ROUGHNESS = mix(0.06, 0.55, clamp(line + shore * 0.5, 0.0, 1.0));
 	SPECULAR = 0.6;
 	EMISSION = foam * line * steep * 0.18;
 }

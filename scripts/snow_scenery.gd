@@ -5,6 +5,8 @@ extends TrackScenery
 
 const SNOW: Array[Color] = [Color("f3f7fd"), Color("e6eef9"), Color("dbe6f5"), Color("eef4fc")]
 const ROCK: Array[Color] = [Color("7d879c"), Color("6c778e"), Color("8c96aa"), Color("616c84")]
+## 눈 셋, 드러난 바위 둘
+const LAND: Array[Color] = [Color("eef4fc"), Color("dde8f6"), Color("f8fbff"), Color("8791a6"), Color("626d84")]
 const GREENS: Array[Color] = [Color("2c5a4c"), Color("316654"), Color("38725c"), Color("417e64")]
 const TRUNK := Color("5c4636")
 const LAKE_Y := 3.0
@@ -15,7 +17,7 @@ const SHORE := 20.0
 
 
 func _decorate() -> void:
-	build_terrain(130.0)
+	build_terrain(Surfaces.ground(TrackTheme.Ground.SNOW, LAND), 130.0)
 	_build_lake()
 	_build_trees()
 	_build_rocks()
@@ -23,7 +25,6 @@ func _decorate() -> void:
 	_build_snowmen()
 	_build_cabin()
 	build_signs(Color("2f7fd0"), Color("f4fbff"), Color("6d7788"))
-	build_clouds(Color.WHITE, Color("dfe9fb"), 24, 120.0, 260.0)
 	_build_mountains()
 	build_arch(ArchBuilder.Style.SNOW)
 
@@ -49,15 +50,11 @@ func ground_height(x: float, z: float) -> float:
 	return base + smoothstep(CORRIDOR + 1.0, 120.0, d) * (14.0 + 44.0 * bumps)
 
 
-func ground_color(_y: float, up: float) -> Color:
-	return pick(ROCK) if up < 0.66 else pick(SNOW)
-
-
 # --- 호수 ------------------------------------------------------------------
 
 func _build_lake() -> void:
-	var k := MeshKit.new()
-	var tones: Array[Color] = [Color("9fd6ef"), Color("b6e2f5"), Color("8ccae9"), Color("c9ecf9"), Color("a9dbf1")]
+	var k := MeshKit.new().use_kind(Surfaces.Kind.ICE)
+	var tones: Array[Color] = [Color("9fd6ef"), Color("a8dbf1"), Color("97d0ec"), Color("afe0f4"), Color("a4d9f0")]
 	var cell := 13.0
 	var n := 34
 	var grid := PackedVector3Array()
@@ -76,13 +73,10 @@ func _build_lake() -> void:
 				continue
 			k.tri(a, b, c, pick(tones))
 			k.tri(b, d, c, pick(tones))
-	var mat := MeshKit.shared_material().duplicate() as StandardMaterial3D
-	mat.roughness = 0.12
-	mat.metallic_specular = 0.75
-	mesh_node(k.commit(mat), "Lake", false)
+	mesh_node(k.commit(), "Lake", false)
 
 	# 얼음 위의 하얀 금과 눈 더미
-	var marks := MeshKit.new()
+	var marks := MeshKit.new().use_kind(Surfaces.Kind.SNOW)
 	for i in 90:
 		var p := Vector3(rng.randf_range(-190, 190), LAKE_Y + 0.04, rng.randf_range(-130, 150))
 		if not is_inside(p.x, p.z) or road_distance(p.x, p.z).x < 38.0:
@@ -100,13 +94,10 @@ func _build_lake() -> void:
 
 
 func _build_ice_blocks() -> void:
-	var k := MeshKit.new()
+	var k := MeshKit.new().use_kind(Surfaces.Kind.ICE)
 	k.loft([{c = Vector3(0, 0.55, -0.9), w = 0.8, h = 0.7, bevel = 0.3}, {c = Vector3(0.1, 0.6, 0.9), w = 0.95, h = 0.6, bevel = 0.3}], Color("a6dcf4"))
 	k.loft([{c = Vector3(1.3, 0.3, 0.2), w = 0.45, h = 0.4, bevel = 0.3}, {c = Vector3(1.4, 0.3, 1.1), w = 0.4, h = 0.35, bevel = 0.3}], Color("c4ebfa"))
-	k.box_at(Vector3(0, 1.22, 0), Vector3(1.4, 0.14, 1.6), Color("f4faff"))
-	var mat := MeshKit.shared_material().duplicate() as StandardMaterial3D
-	mat.roughness = 0.15
-	mat.metallic_specular = 0.8
+	k.use_kind(Surfaces.Kind.SNOW).box_at(Vector3(0, 1.22, 0), Vector3(1.4, 0.14, 1.6), Color("f4faff"))
 	var spots: Array[Transform3D] = []
 	var tries := 0
 	while spots.size() < 60 and tries < 900:
@@ -117,7 +108,7 @@ func _build_ice_blocks() -> void:
 		p.y = LAKE_Y - 0.1
 		var s := rng.randf_range(0.7, 2.0)
 		spots.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), p))
-	scatter(k.commit(mat), spots, "IceBlocks")
+	scatter(k.commit(), spots, "IceBlocks")
 
 
 # --- 눈밭 ------------------------------------------------------------------
@@ -131,23 +122,26 @@ func _blocked(p: Vector3) -> bool:
 
 
 func _build_trees() -> void:
-	var snowy := PropKit.pine(GREENS, TRUNK, Color("f1f6fd"))
-	scatter(snowy, land_spots(330, 19.5, 125.0, 0.85, 1.9, 0.4, 0.7, _blocked), "Pines")
-	var mound := MeshKit.new()
-	mound.blob(Vector3.ZERO, Vector3(2.2, 0.9, 1.7), SNOW[0], 4, 9, 0.08, 3, -0.1, Basis(), 0.03)
-	mound.blob(Vector3(1.6, 0, 0.5), Vector3(1.3, 0.6, 1.2), SNOW[1], 4, 8, 0.08, 4, -0.1, Basis(), 0.03)
+	var pines := land_spots(330, 19.5, 125.0, 0.85, 1.9, 0.4, 0.7, _blocked)
+	plant(func(fine: bool) -> Mesh: return PropKit.pine(GREENS, TRUNK, Color("f1f6fd"), fine), pines, "Pines", 0.1)
+	var mound := SoftKit.new()
+	mound.kind = Surfaces.Kind.SNOW
+	mound.ball(Vector3.ZERO, Vector3(2.2, 0.9, 1.7), SNOW[0], Basis(), 12, 20)
+	mound.ball(Vector3(1.6, 0, 0.5), Vector3(1.3, 0.6, 1.2), SNOW[1], Basis(), 10, 16)
 	scatter(mound.commit(), land_spots(150, 16.5, 70.0, 0.6, 1.6, 0.0, 0.55, _blocked), "SnowMounds")
 
 
 func _build_rocks() -> void:
-	scatter(PropKit.rock(Color("76819a"), Color("67728b"), SNOW[0]), land_spots(110, 18.0, 90.0, 0.7, 2.3, 0.3, 0.6, _blocked), "Rocks")
+	scatter(PropKit.rock(Color("76819a"), Color("67728b"), SNOW[0], Surfaces.Kind.SNOW), land_spots(110, 18.0, 90.0, 0.7, 2.3, 0.3, 0.6, _blocked), "Rocks")
 
 
 func _build_snowmen() -> void:
-	var k := MeshKit.new()
-	k.blob(Vector3(0, 0.6, 0), Vector3(0.85, 0.75, 0.85), SNOW[0], 6, 10)
-	k.blob(Vector3(0, 1.65, 0), Vector3(0.6, 0.56, 0.6), SNOW[0], 6, 10)
-	k.blob(Vector3(0, 2.45, 0), Vector3(0.44, 0.42, 0.44), SNOW[0], 6, 10)
+	var k := SoftKit.new()
+	k.kind = Surfaces.Kind.SNOW
+	k.ball(Vector3(0, 0.6, 0), Vector3(0.85, 0.75, 0.85), SNOW[0], Basis(), 14, 24)
+	k.ball(Vector3(0, 1.65, 0), Vector3(0.6, 0.56, 0.6), SNOW[0], Basis(), 14, 24)
+	k.ball(Vector3(0, 2.45, 0), Vector3(0.44, 0.42, 0.44), SNOW[0], Basis(), 14, 24)
+	k.kind = Surfaces.Kind.PAINT
 	k.cone(Vector3(0, 2.42, -0.4), Vector3(0, 2.38, -0.95), 0.09, 0.0, 6, Color("f08a24"))
 	for s: float in [-1.0, 1.0]:
 		k.blob(Vector3(s * 0.16, 2.56, -0.38), Vector3.ONE * 0.06, Color("2a2b31"), 4, 6)
@@ -155,10 +149,11 @@ func _build_snowmen() -> void:
 	for i in 5: # 웃는 입
 		var a := lerpf(-0.9, 0.9, i / 4.0)
 		k.blob(Vector3(sin(a) * 0.2, 2.34 - cos(a) * 0.1, -0.4), Vector3.ONE * 0.035, Color("2a2b31"), 4, 5)
-	k.torus(Transform3D(Basis(), Vector3(0, 2.08, 0)), 0.42, 0.13, Color("d8402f"), 12, 6)
+	k.ring(Transform3D(Basis(), Vector3(0, 2.08, 0)), 0.42, 0.13, Color("d8402f"), 28, 10)
 	k.box_at(Vector3(0.3, 1.75, -0.48), Vector3(0.2, 0.6, 0.1), Color("d8402f"))
-	k.cone(Vector3(0, 2.75, 0), Vector3(0, 2.83, 0), 0.52, 0.52, 10, Color("3f8fe0"))
-	k.cone(Vector3(0, 2.83, 0), Vector3(0, 3.3, 0), 0.34, 0.3, 10, Color("3f8fe0"))
+	k.cone(Vector3(0, 2.75, 0), Vector3(0, 2.83, 0), 0.52, 0.52, 24, Color("3f8fe0"))
+	k.cone(Vector3(0, 2.83, 0), Vector3(0, 3.3, 0), 0.34, 0.3, 24, Color("3f8fe0"))
+	k.cone(Vector3(0, 2.83, 0), Vector3(0, 2.93, 0), 0.35, 0.345, 24, Color("f4f8fd"))
 	var spots: Array[Transform3D] = []
 	for at: float in [48.0, 170.0, 395.0, 505.0, 860.0, 1030.0, 1130.0, 1290.0]:
 		var side := outer_side() * (1.0 if spots.size() % 2 else -1.0) * 17.0
@@ -173,7 +168,8 @@ func _build_cabin() -> void:
 	var k := MeshKit.new()
 	var wood := Color("8a5f3c")
 	PropKit.add_house(k, Transform3D(Basis(), Vector3(0, 0.6, 0)), Vector3(8, 4, 6), wood, Color("6e4630"), Color("5a3a24"), Color("ffe09a"), SNOW[0])
-	k.box_at(Vector3(0, 0.3, 0), Vector3(12, 0.5, 11), wood.darkened(0.15))
+	k.use_kind(Surfaces.Kind.PLANK, Vector3.RIGHT).box_at(Vector3(0, 0.3, 0), Vector3(12, 0.5, 11), wood.darkened(0.15))
+	k.use_kind(Surfaces.Kind.WOOD)
 	for x: float in [-5.4, 0.0, 5.4]:
 		for z: float in [-4.8, 4.8]:
 			k.box_at(Vector3(x, -1.6, z), Vector3(0.45, 4.4, 0.45), wood.darkened(0.3))
@@ -182,8 +178,8 @@ func _build_cabin() -> void:
 		if i % 3 == 2:
 			for s: float in [-1.0, 1.0]:
 				k.box_at(Vector3(2.5 + s * 1.5, -0.6, -6.6 - i * 1.25), Vector3(0.3, 2.6, 0.3), wood.darkened(0.3))
-	k.box_at(Vector3(-2.4, 5.8, 1.0), Vector3(1.0, 2.6, 1.0), Color("7d879c"))
-	k.box_at(Vector3(-2.4, 7.2, 1.0), Vector3(1.2, 0.3, 1.2), SNOW[0])
+	k.use_kind(Surfaces.Kind.ROCK).box_at(Vector3(-2.4, 5.8, 1.0), Vector3(1.0, 2.6, 1.0), Color("7d879c"))
+	k.use_kind(Surfaces.Kind.SNOW).box_at(Vector3(-2.4, 7.2, 1.0), Vector3(1.2, 0.3, 1.2), SNOW[0])
 	var p := track.point(cabin_offset, -outer_side() * 26.0)
 	var node := mesh_node(k.commit(), "Cabin")
 	node.position = Vector3(p.x, maxf(ground_height(p.x, p.z), LAKE_Y + 1.6), p.z)
@@ -198,27 +194,37 @@ func _build_mountains() -> void:
 	build_far_mountains(k.commit(), 12, 470.0, 690.0, 0.9, 1.5, -12.0)
 
 
-## 봉우리 하나: 위는 눈, 아래는 바위
+## 봉우리 하나: 가파른 면은 바위, 완만한 면과 위쪽은 눈
 func _peak(k: MeshKit, base: Vector3, radius: float, height: float, seed_value_: int) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = seed_value_
-	var sides := 9
-	var rows := 5
+	var ridges := FastNoiseLite.new()
+	ridges.seed = seed_value_
+	ridges.frequency = 0.02
+	ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	ridges.fractal_octaves = 4
+	var sides := 72
+	var rows := 26
+	var from := k.verts.size()
 	var grid: Array[PackedVector3Array] = []
 	for j in rows + 1:
 		var t := float(j) / rows
 		var ring := PackedVector3Array()
 		for i in sides:
 			var a := TAU * (i + 0.5 * (j % 2)) / sides
-			var w := radius * pow(1.0 - t, 1.15) * r.randf_range(0.82, 1.18)
-			ring.append(base + Vector3(cos(a) * w, height * t * (r.randf_range(0.93, 1.05) if j > 0 and j < rows else 1.0), sin(a) * w))
+			var out := Vector3(cos(a), 0, sin(a))
+			var w := radius * pow(1.0 - t, 1.12)
+			var rough := ridges.get_noise_3dv(out * w + Vector3.UP * t * height * 0.4)
+			ring.append(base + out * w * (1.0 + rough * 0.26) + Vector3.UP * height * clampf(t + rough * 0.075 * sin(PI * t), 0.0, 1.0))
 		grid.append(ring)
 	for j in rows:
 		for i in sides:
 			var i2 := (i + 1) % sides
 			var t := (j + 0.5) / rows
-			for tri_points: Array in ([[grid[j][i], grid[j][i2], grid[j + 1][i]], [grid[j][i2], grid[j + 1][i2], grid[j + 1][i]]] if j % 2 == 0
+			for p: Array in ([[grid[j][i], grid[j][i2], grid[j + 1][i]], [grid[j][i2], grid[j + 1][i2], grid[j + 1][i]]] if j % 2 == 0
 					else [[grid[j][i], grid[j + 1][i2], grid[j + 1][i]], [grid[j][i], grid[j][i2], grid[j + 1][i2]]]):
-				var snowy := r.randf() < smoothstep(0.15, 0.6, t) + 0.25
-				var color := SNOW[r.randi() % SNOW.size()] if snowy else ROCK[r.randi() % ROCK.size()].lightened(0.15)
-				k.tri_out(tri_points[0], tri_points[1], tri_points[2], base, color)
+				var up := absf((((p[2] - p[0]) as Vector3).cross(p[1] - p[0])).normalized().y)
+				var snowy := up + t * 0.42 > 0.72
+				k.use_kind(Surfaces.Kind.SNOW if snowy else Surfaces.Kind.ROCK)
+				k.tri_out(p[0], p[1], p[2], base, SNOW[0])
+	k.recolor(from, func(p: Vector3, kind: int) -> Color:
+		var patch := clampf(ridges.get_noise_3dv(p * 1.7) * 0.5 + 0.5, 0.0, 1.0)
+		return SNOW[1].lerp(SNOW[0], patch) if kind == Surfaces.Kind.SNOW else ROCK[0].darkened(0.12).lerp(ROCK[0].lightened(0.3), patch))
