@@ -1,6 +1,6 @@
 class_name PartyFx
 extends RefCounted
-## 완주와 시상대에서 같이 쓰는 잔치 이펙트: 색종이, 풍등, 불꽃놀이.
+## 완주, 시상대, 아이템에서 같이 쓰는 잔치 이펙트: 색종이, 풍등, 불꽃놀이, 엽전, 부적.
 
 const COLORS: Array[Color] = [Color("ff6b6b"), Color("ffd23c"), Color("4fe3b0"), Color("5cb8ff"), Color("ff8ad4"), Color("b48cff")]
 
@@ -63,6 +63,46 @@ static func sky_lanterns(amount: int, extents: Vector3) -> GPUParticles3D:
 	mat.scale_max = 1.35
 	p.process_material = mat
 	p.draw_pass_1 = k.commit(KartModel.material())
+	return p
+
+
+## 위로 와르르 쏟아지는 엽전. restart() 로 터뜨린다.
+static func coins(amount: int) -> GPUParticles3D:
+	var p := _burst(ItemKit.coin(), amount, 0.9, 38.0, Vector2(5.0, 9.5))
+	p.process_material.gravity = Vector3(0, -17.0, 0)
+	return p
+
+
+## 사방으로 흩날리는 부적. restart() 로 터뜨린다.
+static func talismans(amount: int) -> GPUParticles3D:
+	var p := _burst(ItemKit.talisman(), amount, 0.8, 70.0, Vector2(2.0, 6.0))
+	p.process_material.scale_min = 0.35
+	p.process_material.scale_max = 0.55
+	p.process_material.gravity = Vector3(0, -3.0, 0)
+	return p
+
+
+static func _burst(mesh: Mesh, amount: int, time: float, spread: float, pace: Vector2) -> GPUParticles3D:
+	var p := _emitter(amount, time, 12.0)
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.emitting = false
+	p.local_coords = true # 카트와 함께 움직여야 카메라로 날아들지 않는다
+	var mat := ParticleProcessMaterial.new()
+	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	mat.emission_sphere_radius = 0.6
+	mat.direction = Vector3.UP
+	mat.spread = spread
+	mat.initial_velocity_min = pace.x
+	mat.initial_velocity_max = pace.y
+	mat.particle_flag_rotate_y = true
+	mat.angle_max = 360.0
+	mat.angular_velocity_min = -500.0
+	mat.angular_velocity_max = 500.0
+	mat.scale_min = 0.7
+	mat.scale_max = 1.1
+	p.process_material = mat
+	p.draw_pass_1 = mesh
 	return p
 
 

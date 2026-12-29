@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## 구슬 줄과 아이템 두 칸, 아이템 8종의 효과를 하나씩 확인한다.
+## 구슬 줄과 아이템 두 칸, 아이템 14종의 효과를 하나씩 확인한다.
 ## 실행: godot --headless --path . --fixed-fps 60 --script res://tests/test_items.gd
 
 var race: RaceManager
@@ -30,7 +30,14 @@ func _test() -> void:
 	await _test_magnet()
 	await _test_spring()
 	await _test_clock()
+	await _test_club()
+	await _test_gong()
+	await _test_talisman()
+	await _test_gourd()
+	await _test_magpies()
+	await _test_cloud()
 	_test_roll()
+	_test_no_repeat()
 
 
 func _wait(seconds: float) -> void:
@@ -43,10 +50,12 @@ func _place(a: Kart, b: Kart, gap: float, side := 0.0) -> void:
 		k.slow_left = 0.0
 		k.slip_left = 0.0
 		k.shield_left = 0.0
+		k.mercy_left = 0.0
 		k.boost_left = 0.0
 		k.magnet_left = 0.0
-	for trap in get_nodes_in_group(&"trap"):
-		trap.free()
+		k.ride_left = 0.0
+	for thing in get_nodes_in_group(&"trap") + get_nodes_in_group(&"missile"):
+		thing.free()
 	var i := 0
 	for k in race.karts:
 		var at := 300.0 - 60.0 - i * 9.0 # 나머지는 멀리 뒤로
@@ -132,6 +141,10 @@ func _test_shield() -> void:
 	_expect(not a.hit_slow(Kart.Hit.PLANE, 0.8, 0.6) and not a.hit_slip(1.0), "실드: 감속과 미끄러짐을 막는다")
 	await _wait(5.2)
 	_expect(a.hit_slow(Kart.Hit.PLANE, 0.8, 0.6), "실드: 5초 뒤에는 풀린다")
+	await _wait(1.0)
+	_expect(a.slow_left <= 0.0 and not a.hit_slow(Kart.Hit.HONEY, 1.0, 0.55), "피격: 한 번 맞으면 잠시 동안 다시 맞지 않는다")
+	await _wait(3.0)
+	_expect(a.hit_slow(Kart.Hit.HONEY, 1.0, 0.55), "피격: 3초쯤 지나면 다시 맞을 수 있다")
 
 
 func _test_honey() -> void:
@@ -217,6 +230,124 @@ func _test_clock() -> void:
 	_expect(race.karts[1].speed > race.karts[1].max_speed * 0.6, "스톱워치: 살짝만 느려진다 (%.1f)" % race.karts[1].speed)
 
 
+func _test_club() -> void:
+	var a := race.karts[0]
+	_place(a, race.karts[1], 20.0)
+	a.items = [Items.CLUB, Items.CHILI]
+	a.use_item()
+	_expect(a.items == [Items.CHILI], "방망이: 휘두르는 동안에는 아직 그대로")
+	await _wait(0.6)
+	_expect(a.items.size() == 2 and a.item == Items.CHILI and a.items[1] not in [Items.CLUB, Items.CHILI], "방망이: 빈칸이 다른 아이템으로 찬다 (%s)" % Items.INFO[a.items[-1]].name)
+	a.items = [Items.CLUB]
+	a.use_item()
+	await _wait(0.6)
+	_expect(a.items.size() == 2 and a.items[0] != a.items[1], "방망이: 두 칸이 비었으면 서로 다른 두 개를 얻는다")
+	a.items.clear()
+
+
+func _test_gong() -> void:
+	var a := race.karts[0]
+	var b := race.karts[1]
+	var far := race.karts[2]
+	_place(a, b, 7.0)
+	_warp(b, 300.0, 3.0)
+	_warp(far, 270.0, 0.0)
+	world.activate(Items.HONEY, far)
+	var trap: RoadTrap = get_nodes_in_group(&"trap")[0]
+	trap.global_position = a.global_position + a.forward() * 16.0 + Vector3.UP * 0.02 # 울릴 때쯤 바로 앞
+	var before := b.lateral
+	world.activate(Items.GONG, a)
+	await _wait(0.45)
+	_expect(b.slow_left > 0.0 and b.lateral > before + 0.2, "징: 가까운 카트가 밀려나고 느려진다 (옆으로 %.1fm)" % (b.lateral - before))
+	_expect(far.slow_left <= 0.0 and a.slow_left <= 0.0, "징: 멀리 있는 카트와 나는 그대로")
+	_expect(get_nodes_in_group(&"trap").is_empty(), "징: 가까운 함정이 사라진다")
+
+
+func _test_talisman() -> void:
+	var a := race.karts[0]
+	var b := race.karts[1]
+	_place(a, b, 12.0)
+	world.activate(Items.TALISMAN, a)
+	_expect(not a.hit_slow(Kart.Hit.PLANE, 0.8, 0.6), "부적: 달리는 동안 아무것도 맞지 않는다")
+	await _wait(0.5)
+	_expect(a.progress - b.progress > 4.0, "부적: 앞차를 지나 훌쩍 앞선다 (%.0fm 뒤 → %.0fm 앞)" % [12.0, a.progress - b.progress])
+	await _wait(1.5)
+	_expect(not a.is_riding() and a.speed < a.max_speed * 1.1 and absf(a.lateral) < race.track.road_half_width, "부적: 끝나면 평소처럼 달린다 (%.1f)" % a.speed)
+
+
+func _test_gourd() -> void:
+	var a := race.karts[0]
+	var b := race.karts[1]
+	var c := race.karts[2]
+	_place(a, b, 10.0)
+	_warp(c, 312.0, 2.0)
+	world.activate(Items.GOURD, a)
+	var hits := {}
+	var widest := 0.0
+	for i in 240:
+		await physics_frame
+		for k: Kart in [b, c]:
+			if k.slow_left > 0.0:
+				hits[k] = true
+		widest = maxf(widest, absf(b.lateral))
+	_expect(hits.size() == 2, "박: 굴러가며 앞차를 차례로 친다 (%d대)" % hits.size())
+	_expect(widest > 0.6 and a.slow_left <= 0.0, "박: 맞은 카트는 옆으로 밀린다 (%.1fm)" % widest)
+	await _wait(3.0)
+	_expect(get_nodes_in_group(&"missile").is_empty(), "박: 힘이 다하면 갈라져 사라진다")
+
+
+func _test_magpies() -> void:
+	var a := race.karts[0]
+	var b := race.karts[1]
+	_place(a, b, 30.0)
+	a.items = [Items.CHILI]
+	world.activate(Items.MAGPIE, a)
+	await _wait(1.5)
+	var up := a.global_position.y - race.track.position_at(a.offset).y
+	_expect(up > 1.4 and up < 2.6, "까치떼: 카트가 떠오른다 (%.1fm)" % up)
+	a.use_item()
+	_expect(a.items == [Items.CHILI] and not a.hit_slow(Kart.Hit.PLANE, 0.8, 0.6), "까치떼: 나는 동안 맞지 않고, 아이템도 아껴 둔다")
+	await _wait(3.0)
+	up = a.global_position.y - race.track.position_at(a.offset).y
+	_expect(up < 0.3 and not a.is_airborne(), "까치떼: 길 위에 내려놓는다 (%.1fm)" % up)
+	_expect(a.progress > b.progress + 5.0, "까치떼: 30m 앞 카트를 따라잡는다 (%.0fm 앞)" % (a.progress - b.progress))
+	a.items.clear()
+
+
+func _test_cloud() -> void:
+	var a := race.karts[0]
+	var b := race.karts[1]
+	_place(a, b, 40.0)
+	world.activate(Items.CLOUD, a)
+	await _wait(1.6)
+	_expect(b.rank == 1 and b.slow_left > 1.5 and b.speed > b.max_speed * b.speed_scale * 0.8, "먹구름: 1등이 비를 맞아 조금 느려진다 (%.1f)" % b.speed)
+	await _wait(2.6)
+	_expect(b.slow_left <= 0.0, "먹구름: 3초 뒤에는 갠다")
+
+
+## 어느 등수에서든 들고 있는 것과 방금 받은 것이 또 나오지 않고, 14종을 모두 만날 수 있다
+func _test_no_repeat() -> void:
+	var a := race.karts[0]
+	var seen := {}
+	var repeats := 0
+	a._recent.fill(Items.NONE)
+	for rank in range(1, 9):
+		a.rank = rank
+		a.items.clear()
+		var last := Items.NONE
+		for i in 400:
+			a._gain_item(0.0)
+			repeats += 1 if a.items[-1] == last or a.items.count(a.items[-1]) > 1 else 0
+			last = a.items[-1]
+			seen[last] = true
+			if not a.has_free_slot():
+				a.items.pop_front()
+	a.items.clear()
+	_expect(repeats == 0, "지급: 같은 아이템이 연달아 나오지 않는다 (%d번)" % repeats)
+	var missing := Items.INFO.keys().filter(func(id: int) -> bool: return not seen.has(id))
+	_expect(missing.is_empty(), "지급: 모든 아이템이 나온다 (빠진 것 %s)" % [missing])
+
+
 func _test_roll() -> void:
 	var count := {}
 	for rank: int in [1, 4, 8]:
@@ -229,5 +360,7 @@ func _test_roll() -> void:
 		for id: int in Items.INFO:
 			parts.append("%s %d%%" % [Items.INFO[id].name, roundi(c.get(id, 0) / 40.0)])
 		print("        %d등: %s" % [rank, ", ".join(parts)])
-	_expect(not count[1].has(Items.CLOCK) and not count[1].has(Items.PLANE) and not count[1].has(Items.MAGNET), "지급: 1등에게는 역전용 아이템이 안 나온다")
+	var chasing := [Items.CLOCK, Items.MAGPIE] + Items.NEEDS_TARGET
+	_expect(chasing.all(func(id: int) -> bool: return not count[1].has(id)), "지급: 1등에게는 역전용 아이템이 안 나온다")
 	_expect(count[8].get(Items.CLOCK, 0) in range(80, 600) and not count[4].has(Items.CLOCK), "지급: 스톱워치는 꼴찌에게만 드물게")
+	_expect(count[8].get(Items.MAGPIE, 0) > 200 and not count[4].has(Items.MAGPIE), "지급: 까치떼는 뒤처졌을 때만")

@@ -25,6 +25,22 @@ static func play(sound: StringName, pitch := 1.0, volume_db := 0.0) -> void:
 	_when_ready(func() -> void: _self._play(sound, pitch, volume_db))
 
 
+## 그 자리에서 나는 소리. 멀면 작게 들린다.
+static func play_at(where: Node3D, sound: StringName, volume_db := 0.0) -> void:
+	if off:
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = stream(sound)
+	p.bus = &"SFX"
+	p.unit_size = 14.0
+	p.max_distance = 70.0
+	p.panning_strength = 0.6
+	p.volume_db = volume_db
+	p.finished.connect(p.queue_free)
+	where.add_child(p)
+	p.play()
+
+
 ## 배경음악을 바꾼다. 같은 곡이면 그대로 둔다. 빈 이름이면 서서히 멈춘다.
 static func music(tune: StringName) -> void:
 	_when_ready(func() -> void: _self._change_music(tune))

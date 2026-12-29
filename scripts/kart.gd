@@ -12,8 +12,8 @@ signal jumped
 signal landed
 signal wall_hit(strength: float)
 
-enum Boost { DRIFT, CHILI, PAD, SPRING, MAGNET }
-enum Hit { PLANE, HONEY, OIL, CLOCK }
+enum Boost { DRIFT, CHILI, PAD, SPRING, MAGNET, RIDE }
+enum Hit { PLANE, HONEY, OIL, CLOCK, GOURD, GONG, RAIN }
 
 const WALL_LAYER := 2
 const ITEM_SLOTS := 2
@@ -53,6 +53,9 @@ const AIR_GRIP := 3.0
 @export var spring_boost := 1.3
 @export var pad_time := 0.9
 @export var pad_power := 1.28
+
+## 한 번 맞고 풀려난 뒤, 다시 맞지 않는 시간. 무리 속에서 연달아 얻어맞지 않게 한다
+@export var mercy_time := 3.0
 
 @export_group("충돌")
 ## 벽 충돌 한 번에 잃는 속도 상한
@@ -100,13 +103,18 @@ var shield_left := 0.0
 var slow_left := 0.0
 var slow_power := 1.0
 var slip_left := 0.0
+var mercy_left := 0.0
 var magnet_target: Kart
 var magnet_left := 0.0
+var ride_left := 0.0 ## 축지 부적이나 까치떼에 실려 가는 남은 시간
 
 # 역주행
 var wrong_way_time := 0.0
 var auto_turning := false
 
+var _recent: Array[int] = [Items.NONE, Items.NONE] ## 마지막으로 받은 것과 쓴 것
+var _ride_height := 0.0
+var _ride_lift := 0.0
 var _knock := Vector3.ZERO
 var _climb := 0.0
 var _air_time := 0.0
@@ -167,6 +175,11 @@ func is_airborne() -> bool:
 	return _air_time > 0.08
 
 
+## 길을 따라 저절로 실려 가는 중. 아무것도 맞지 않고, 좌우로만 움직일 수 있다.
+func is_riding() -> bool:
+	return ride_left > 0.0
+
+
 func is_wrong_way() -> bool:
 	return wrong_way_time > 0.4 or auto_turning
 
@@ -185,11 +198,14 @@ func _physics_process(delta: float) -> void:
 
 	_tick_timers(delta)
 	_read_ground()
-	_update_drift(delta)
-	_update_magnet(delta)
-	_update_speed(delta)
-	_update_heading(delta)
-	_move(delta)
+	if is_riding():
+		_ride(delta)
+	else:
+		_update_drift(delta)
+		_update_magnet(delta)
+		_update_speed(delta)
+		_update_heading(delta)
+		_move(delta)
 	_track_progress()
 	_update_visual(delta)
 
@@ -199,6 +215,7 @@ func _tick_timers(delta: float) -> void:
 	shield_left = maxf(shield_left - delta, 0.0)
 	slow_left = maxf(slow_left - delta, 0.0)
 	slip_left = maxf(slip_left - delta, 0.0)
+	mercy_left = maxf(mercy_left - delta, 0.0)
 	_wall_cooldown = maxf(_wall_cooldown - delta, 0.0)
 	if boost_left <= 0.0:
 		boost_is_chili = false
@@ -279,6 +296,40 @@ func _magnet_pull() -> Vector3:
 	if magnet_left <= 0.0 or magnet_target == null:
 		return Vector3.ZERO
 	return track.right_at(offset) * clampf((magnet_target.lateral - lateral) * 2.2, -7.0, 7.0)
+
+
+# --- 실려 가기: 축지 부적은 땅 위로 눈 깜짝할 새, 까치떼는 하늘로 ----------------------
+
+func start_ride(duration: float, pace: float, height: float) -> void:
+	ride_left = duration
+	speed = pace
+	_ride_height = height
+	_ride_lift = 0.0
+	drifting = false
+	magnet_left = 0.0
+	magnet_target = null
+	slow_left = 0.0
+	slip_left = 0.0
+	auto_turning = false
+	wrong_way_time = 0.0
+	start_boost(duration + 0.5, 1.2, Boost.RIDE)
+
+
+func _ride(delta: float) -> void:
+	ride_left -= delta
+	var at := offset + speed * delta
+	var room := track.road_half_width - 1.0
+	var side := move_toward(lateral, clampf(lateral + steer * 3.0, -room, room), 8.0 * delta)
+	_ride_lift = move_toward(_ride_lift, _ride_height, 7.0 * delta)
+	heading = lerp_angle(heading, track.yaw_at(at + 2.0), 1.0 - exp(-14.0 * delta))
+	travel = heading
+	rotation.y = heading
+	global_position = track.point(at, side, 0.05 + _ride_lift)
+	_knock = Vector3.ZERO
+	_climb = 0.0
+	_air_time = 0.1 if _ride_lift > 0.4 else 0.0
+	if not is_riding():
+		speed = minf(speed, max_speed * racer.top_speed * boost_power)
 
 
 # --- 속도와 방향 ------------------------------------------------------------
@@ -412,6 +463,8 @@ func _bounce_off_wall(normal: Vector3, incoming: Vector3) -> void:
 
 
 func push(impulse: Vector3) -> void:
+	if is_riding():
+		return
 	_knock = (_knock + impulse).limit_length(9.0)
 
 
@@ -446,20 +499,39 @@ func pick_orb() -> void:
 	fx.play_orb_pickup()
 	orb_picked.emit()
 	if has_free_slot():
-		items.append(Items.roll(rank, racer.item_luck))
-		item_gained.emit()
+		_gain_item(0.0)
+
+
+## 빈칸을 모두 채운다 (도깨비방망이)
+func fill_items(luck: float) -> void:
+	while has_free_slot():
+		_gain_item(luck)
+
+
+## 들고 있는 것, 방금 받거나 쓴 것은 다시 나오지 않아서 늘 다른 아이템을 만난다
+func _gain_item(luck: float) -> void:
+	_recent[0] = Items.roll(rank, racer.item_luck + luck, items + _recent)
+	items.append(_recent[0])
+	item_gained.emit()
 
 
 func use_item() -> void:
-	if items.is_empty() or finished:
+	if items.is_empty() or finished or is_riding():
 		return
-	item_used.emit(items.pop_front())
+	_recent[1] = items.pop_front()
+	item_used.emit(_recent[1])
+
+
+## 지금은 아무 아이템에도 맞지 않는가
+func is_safe() -> bool:
+	return shield_left > 0.0 or is_riding() or mercy_left > 0.0
 
 
 ## 아이템에 맞음. 멈추거나 돌지 않고 잠깐 느려지기만 한다. 실드가 막으면 false.
 func hit_slow(kind: Hit, duration: float, power: float) -> bool:
-	if shield_left > 0.0:
+	if is_safe():
 		return false
+	mercy_left = duration + mercy_time
 	slow_left = duration
 	slow_power = power
 	boost_left = 0.0
@@ -470,8 +542,9 @@ func hit_slow(kind: Hit, duration: float, power: float) -> bool:
 
 ## 기름을 밟음. 잠깐 미끄러질 뿐, 조향이 뒤집히거나 느려지지 않는다.
 func hit_slip(duration: float) -> bool:
-	if shield_left > 0.0:
+	if is_safe():
 		return false
+	mercy_left = duration + mercy_time
 	slip_left = duration
 	got_hit.emit(Hit.OIL)
 	fx.play_hit(Hit.OIL, duration)

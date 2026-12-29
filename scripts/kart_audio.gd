@@ -25,7 +25,7 @@ func setup(kart: Kart) -> void:
 	_voice = _player(&"boost", false)
 	kart.boost_started.connect(_on_boost)
 	kart.item_used.connect(_on_item_used)
-	kart.got_hit.connect(func(_kind: Kart.Hit) -> void: _say(&"hit", randf_range(0.95, 1.08)))
+	kart.got_hit.connect(func(kind: Kart.Hit) -> void: say(&"cloud" if kind == Kart.Hit.RAIN else &"hit", randf_range(0.95, 1.08)))
 	if kart.is_player:
 		kart.orb_picked.connect(func() -> void: Sound.play(&"orb", 1.0, -6.0))
 		kart.item_gained.connect(_on_item_gained)
@@ -73,7 +73,10 @@ func _ring_charge() -> void:
 	_stage = stage
 
 
-func _say(sound: StringName, pitch := 1.0) -> void:
+## 내 카트면 또렷하게, 다른 카트면 그 자리에서
+func say(sound: StringName, pitch := 1.0) -> void:
+	if _kart == null:
+		return
 	if _kart.is_player:
 		Sound.play(sound, pitch)
 	elif is_inside_tree():
@@ -85,27 +88,37 @@ func _say(sound: StringName, pitch := 1.0) -> void:
 func _on_boost(kind: Kart.Boost) -> void:
 	match kind:
 		Kart.Boost.CHILI:
-			_say(&"chili")
+			say(&"chili")
 		Kart.Boost.MAGNET:
-			_say(&"magnet")
+			say(&"magnet")
 		Kart.Boost.PAD:
-			_say(&"boost", 1.18)
+			say(&"boost", 1.18)
 		Kart.Boost.DRIFT:
-			_say(&"boost", 0.95 + 0.15 * _kart.drift_charge)
+			say(&"boost", 0.95 + 0.15 * _kart.drift_charge)
 
 
 func _on_item_used(item: int) -> void:
 	match item:
 		Items.BUBBLE:
-			_say(&"shield")
+			say(&"shield")
 		Items.HONEY, Items.OIL:
-			_say(&"drop", 1.0 if item == Items.HONEY else 0.85)
+			say(&"drop", 1.0 if item == Items.HONEY else 0.85)
 		Items.PLANE:
-			_say(&"throw")
+			say(&"throw")
 		Items.SPRING:
-			_say(&"boing")
+			say(&"boing")
 		Items.CLOCK:
-			_say(&"clock")
+			say(&"clock")
+		Items.CLUB:
+			say(&"club")
+		Items.TALISMAN:
+			say(&"talisman")
+		Items.GOURD:
+			say(&"gourd")
+		Items.MAGPIE:
+			say(&"magpie")
+		Items.CLOUD:
+			say(&"throw", 0.7)
 
 
 ## 두 번째 칸이 찰 때는 조금 높은 소리

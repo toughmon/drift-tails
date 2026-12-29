@@ -3,7 +3,7 @@ extends Node3D
 ## 카트에 붙는 이펙트 묶음: 드리프트 연기, 꼬리 리본, 몸을 감싸는 바람, 고추 불꽃, 비눗방울, 먼지, 별과 하트.
 
 const SHIELD_BLINK := 1.0
-const HIT_ICON := {Kart.Hit.HONEY: Items.HONEY, Kart.Hit.OIL: Items.OIL, Kart.Hit.PLANE: Items.PLANE, Kart.Hit.CLOCK: Items.CLOCK}
+const HIT_ICON := {Kart.Hit.HONEY: Items.HONEY, Kart.Hit.OIL: Items.OIL, Kart.Hit.PLANE: Items.PLANE, Kart.Hit.CLOCK: Items.CLOCK, Kart.Hit.GOURD: Items.GOURD, Kart.Hit.GONG: Items.GONG}
 
 @onready var smoke: GPUParticles3D = $Smoke
 @onready var dust: GPUParticles3D = $Dust
@@ -109,6 +109,8 @@ func _update_ribbon(kart: Kart) -> void:
 
 ## 무엇에 맞았는지 머리 위에 그림으로 알려 준다
 func play_hit(kind: Kart.Hit, duration: float) -> void:
+	if kind == Kart.Hit.RAIN:
+		return # 머리 위에 진짜 구름이 떠 있다
 	_show_status(Items.INFO[HIT_ICON[kind]].icon, duration, false)
 	match kind:
 		Kart.Hit.HONEY:

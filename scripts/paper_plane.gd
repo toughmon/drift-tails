@@ -21,6 +21,7 @@ static var _mesh: ArrayMesh
 
 
 func _ready() -> void:
+	add_to_group(&"missile")
 	_progress = thrower.progress + 1.5
 	_lateral = thrower.lateral
 	var mi := MeshInstance3D.new()
@@ -49,6 +50,11 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_place()
+
+
+## 징 소리에 날려 간다
+func burst() -> void:
+	queue_free()
 
 
 func _place() -> void:

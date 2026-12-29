@@ -110,6 +110,10 @@ func _choose_item(delta: float) -> void:
 			use_item = _someone_close_behind()
 		Items.MAGNET:
 			use_item = _someone_ahead_within(8.0, 90.0)
+		Items.GOURD:
+			use_item = _someone_ahead_within(5.0, 60.0)
+		Items.GONG:
+			use_item = _someone_beside(8.0)
 		Items.SPRING:
 			use_item = _trap_ahead_within(6.0, 13.0) or _item_delay < -3.0
 		_:
@@ -136,6 +140,13 @@ func _trap_ahead_within(from: float, to: float) -> bool:
 	for trap: RoadTrap in get_tree().get_nodes_in_group(&"trap"):
 		var ahead := fposmod(trap.offset - kart.offset, track.length)
 		if ahead > from and ahead < to and absf(trap.lateral - kart.lateral) < 2.4:
+			return true
+	return false
+
+
+func _someone_beside(reach: float) -> bool:
+	for other in karts:
+		if other != kart and absf(other.progress - kart.progress) < reach:
 			return true
 	return false
 

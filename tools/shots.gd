@@ -1,11 +1,14 @@
 extends SceneTree
 ## 정해진 시각의 게임 화면을 PNG 로 저장한다. 눈으로 확인할 때 쓴다.
-## 실행: godot --path . --fixed-fps 60 --script res://tools/shots.gd -- --out=폴더 --times=1,5,12 [--track=maple_canyon] [--start=300] [--setup=shield|chili|honey|oil|slip|magnet|spring|clock|plane|finish|wrong]
+## 실행: godot --path . --fixed-fps 60 --script res://tools/shots.gd -- --out=폴더 --times=1,5,12 [--track=maple_canyon] [--start=300] [--setup=shield|chili|honey|oil|slip|magnet|spring|clock|plane|club|gong|talisman|gourd|magpie|cloud|finish|wrong]
+
+const FOLK := {"club": Items.CLUB, "gong": Items.GONG, "talisman": Items.TALISMAN, "gourd": Items.GOURD, "magpie": Items.MAGPIE, "cloud": Items.CLOUD}
 
 var out := "user://shots"
 var times := PackedFloat64Array([1.0, 6.0, 12.0])
 var setup := ""
 var track := "lighthouse_coast"
+var fired := false
 var start := 0.0 ## 출발하자마자 이만큼 앞으로 옮긴다 (m)
 
 
@@ -71,6 +74,9 @@ func _skip_ahead(race: RaceManager) -> void:
 ## 특정 상황을 억지로 만들어 찍는다
 func _apply_setup(race: RaceManager) -> void:
 	var p := race.player
+	if FOLK.has(setup) and not fired:
+		fired = true
+		race.item_world.activate(FOLK[setup], p)
 	match setup:
 		"shield":
 			p.shield_left = 3.0

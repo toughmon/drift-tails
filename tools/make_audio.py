@@ -660,6 +660,69 @@ def sfx_clock():
     return fade(layer(*parts, (0.1, slow))), 0.6
 
 
+def sfx_club():
+    """뚝, 딱! 하고 금은보화가 쏟아진다. 두 번째 소리가 방망이가 내려치는 순간(0.34초)에 맞는다"""
+    shine = [(0.36 + i * 0.05, bells(hz(n), 0.25) * 0.5) for i, n in enumerate(["C6", "E6", "G6", "C7", "E7"])]
+    thump = frame_drum(110, 16) * 0.8
+    return fade(layer((0.06, woodblock(620) * 0.9), (0.34, woodblock(930) * 1.2), (0.34, thump), *shine)[:int(1.3 * SR)], 0.002, 0.4), 0.65
+
+
+def sfx_gong():
+    """징: 어긋난 배음이 서로 울렁이며 길게 남는다"""
+    t = times(2.4)
+    x = np.zeros(len(t))
+    for ratio, amp, decay in [(1, 1.0, 1.1), (1.007, 0.7, 1.2), (1.49, 0.5, 1.7), (2.01, 0.55, 1.9), (2.74, 0.4, 2.6), (3.38, 0.32, 3.2), (4.07, 0.22, 4.0), (5.3, 0.16, 5.5)]:
+        bend = 1 + 0.02 * np.exp(-t * 6)
+        x += amp * np.sin(2 * np.pi * np.cumsum(138 * ratio * bend) / SR + ratio) * np.exp(-t * decay)
+    crash = filt(noise(len(t)), "band", [700, 4200]) * np.exp(-t * 9) * 0.5
+    return fade(x * np.minimum(t / 0.012, 1) + crash, 0.002, 0.7), 0.7
+
+
+def sfx_talisman():
+    """종이가 파르르 떨리고 휙 사라진다"""
+    t = times(0.5)
+    flutter = filt(noise(len(t)), "band", [2400, 7000]) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 34 * t))) * np.exp(-t * 9) * 0.6
+    zip_ = sweep(380, 2300, 0.26, 1.6) * np.linspace(0.2, 0.8, int(0.26 * SR)) * 0.6
+    return fade(layer((0, flutter), (0, whoosh(0.5, 700, 6500, 0.45) * 1.3), (0, fade(zip_)), (0.27, bells(hz("A6"), 0.2) * 0.35))[:int(0.95 * SR)], 0.002, 0.35), 0.6
+
+
+def sfx_gourd():
+    """데굴데굴 굴러가기 시작하는 묵직한 통소리"""
+    t = times(0.9)
+    rumble = filt(noise(len(t)), "low", 420) * (0.55 + 0.45 * np.sin(2 * np.pi * (9 + 7 * t) * t)) * np.interp(t, [0, 0.08, 0.5, 0.9], [0, 1, 0.8, 0]) * 2.2
+    knocks = [(i * 0.13, woodblock(300 + 25 * i) * (0.9 - 0.12 * i)) for i in range(5)]
+    return fade(layer((0, rumble), *knocks)), 0.6
+
+
+def sfx_gourd_pop():
+    """쩍! 갈라지고 엽전이 짤랑거린다"""
+    t = times(0.2)
+    crack = filt(noise(len(t)), "band", [500, 4500]) * np.exp(-t * 34) * 1.4 + np.sin(2 * np.pi * np.cumsum(420 * np.exp(-t * 14) + 120) / SR) * np.exp(-t * 18)
+    clink = [(0.07 + 0.055 * i + rng.uniform(0, 0.02), bells(hz(n), 0.08) * 0.4) for i, n in enumerate(["B6", "E7", "C#7", "F#7", "B6", "E7"])]
+    return fade(layer((0, crack), *clink)[:int(1.0 * SR)], 0.001, 0.35), 0.6
+
+
+def sfx_magpie():
+    """깍깍깍, 푸드덕"""
+    parts = []
+    for at, f, dur in [(0.0, 1500, 0.1), (0.13, 1560, 0.1), (0.26, 1480, 0.12), (0.62, 1540, 0.1), (0.75, 1450, 0.13)]:
+        t = times(dur)
+        tone = np.sign(np.sin(2 * np.pi * np.cumsum(f * (1 - 0.25 * t / dur)) / SR))
+        rasp = (0.55 + 0.45 * np.sin(2 * np.pi * 95 * t))
+        parts.append((at, filt((tone + noise(len(t)) * 0.6) * rasp * np.sin(np.pi * t / dur) ** 0.6, "band", [1100, 4800]) * 0.7))
+    t = times(1.1)
+    wings = filt(noise(len(t)), "band", [250, 1500]) * np.maximum(np.sin(2 * np.pi * 10 * t), 0) ** 2 * np.interp(t, [0, 0.1, 0.7, 1.1], [0, 1, 0.8, 0]) * 1.4
+    return fade(layer((0, wings), *parts)), 0.5
+
+
+def sfx_cloud():
+    """우르릉, 쏴아"""
+    t = times(1.6)
+    roll = filt(noise(len(t)), "low", 190) * (0.6 + 0.4 * np.sin(2 * np.pi * 7.3 * t + 2 * np.sin(2 * np.pi * 1.7 * t))) * np.exp(-t * 2.2) * 5
+    rain = filt(noise(len(t)), "high", 3200) * np.interp(t, [0, 0.35, 1.1, 1.6], [0, 1, 0.8, 0]) * 0.28
+    return fade(layer((0, roll * np.minimum(t / 0.05, 1)), (0, rain))), 0.55
+
+
 def sfx_hit():
     t = times(0.5)
     pop = np.sin(2 * np.pi * np.cumsum(620 * np.exp(-t * 9) + 150) / SR) * np.exp(-t * 8)

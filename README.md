@@ -45,6 +45,7 @@ Godot 4.8에서 이 폴더를 열고 F5. 명령줄에서는 `godot --path .`
 | 레이서 8명 (몸, 눈, 등 뒤 장식) | `racer_kit.gd` |
 | 머신 8대와 바퀴 | `machine_kit.gd` |
 | 기와 성문, 청사초롱, 보름달 | `hanok_kit.gd` |
+| 옛이야기 아이템 (방망이, 징, 부적, 박, 까치, 먹구름) | `item_kit.gd` |
 | 갑옷판·뿔·재질을 찍어 내는 도구 | `forge_kit.gd` (← `soft_kit.gd` ← `mesh_kit.gd`) |
 | 트랙 배경 | `prop_kit.gd`, `*_scenery.gd` |
 
@@ -56,7 +57,8 @@ Godot 4.8에서 이 폴더를 열고 F5. 명령줄에서는 `godot --path .`
 |---|---|
 | 난이도(AI 속도) | `race_manager.gd`의 `SKILLS`. 바꾼 뒤 `tests/run_sims.sh`로 순위를 본다 |
 | 뒤처지거나 앞설 때의 보정 | `race_manager.gd`의 `RUBBER_MAX`, `_rubber()` |
-| 아이템이 나올 확률 | `items.gd`의 `WEIGHTS` (1등일 때, 꼴찌일 때) |
+| 아이템이 나올 확률 | `items.gd`의 `WEIGHTS` (1등일 때, 꼴찌일 때), `LAST_ONLY` (뒤처졌을 때만) |
+| 맞은 뒤 다시 맞지 않는 시간 | `kart.gd`의 `mercy_time` |
 | 바람 구슬 줄 간격, 한 줄 개수, 되살아나는 시간 | `orb_field.gd` |
 | 들고 다니는 아이템 수 | `kart.gd`의 `ITEM_SLOTS` (화면의 칸은 `item_button.gd`) |
 | AI 가 아이템을 아껴 두는 시간 | `ai_driver.gd`의 `_think_time()` |
@@ -91,4 +93,4 @@ godot --path . --resolution 1920x1080 --disable-vsync --script res://tests/perf.
 - 글꼴: Black Han Sans(제목), Do Hyeon(본문) — 둘 다 SIL Open Font License 1.1, `assets/fonts/*-OFL.txt`
 - 레이서와 머신: 우리 옛이야기에서 새로 그린 것
 - 음악·효과음: 전부 `tools/make_audio.py`로 새로 만든 것
-- 아이템 그림: `concept/items-8-icons.webp`에서 오려 낸 것
+- 아이템 그림: 여덟은 `concept/items-8-icons.webp`에서 오려 낸 것, 여섯은 `tools/make_pictures.gd -- items`로 게임 모델(`item_kit.gd`)을 찍은 것

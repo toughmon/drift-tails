@@ -38,10 +38,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	if _age > LIFETIME:
-		set_physics_process(false)
-		var tween := create_tween()
-		tween.tween_property(get_child(0), "scale", Vector3.ONE * 0.01, 0.4)
-		tween.tween_callback(queue_free)
+		vanish()
 		return
 	for kart in karts:
 		if kart in _already_hit or (kart == thrower and _age < THROWER_SAFE_TIME) or kart.is_airborne():
@@ -52,6 +49,14 @@ func _physics_process(delta: float) -> void:
 				kart.hit_slow(Kart.Hit.HONEY, HONEY_TIME, HONEY_POWER)
 			else:
 				kart.hit_slip(OIL_TIME)
+
+
+func vanish() -> void:
+	set_physics_process(false)
+	remove_from_group(&"trap")
+	var tween := create_tween()
+	tween.tween_property(get_child(0), "scale", Vector3.ONE * 0.01, 0.4)
+	tween.tween_callback(queue_free)
 
 
 static func _get_mesh(which: Kind) -> ArrayMesh:

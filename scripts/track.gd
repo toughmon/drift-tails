@@ -12,7 +12,7 @@ const STEP := 1.0
 const CURVE_WINDOW := 6.0
 const PAD_LENGTH := 6.5
 const PAD_HALF_WIDTH := 2.3
-const SEARCH := 5 ## 직전 위치에서 앞뒤로 살펴보는 점(1m 간격) 개수. 한 프레임에 1m 도 못 움직인다.
+const SEARCH := 5 ## 직전 위치에서 앞뒤로 살펴보는 점(1m 간격) 개수. 가장 빠른 축지 부적도 한 프레임에 1.5m 다.
 
 @export var theme: TrackTheme
 @export var road_half_width := 8.5

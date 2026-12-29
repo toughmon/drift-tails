@@ -53,6 +53,7 @@ func _ready() -> void:
 	orb_field.setup(track, karts)
 	item_world.track = track
 	item_world.karts = karts
+	ItemWorld.warm_up()
 	skid_marks.karts = karts
 	camera_rig.follow(player)
 	hud.setup(self)
@@ -220,6 +221,8 @@ func _bump_karts() -> void:
 		for j in range(i + 1, karts.size()):
 			var a := karts[i]
 			var b := karts[j]
+			if a.is_riding() or b.is_riding():
+				continue
 			var d := b.global_position - a.global_position
 			if absf(d.y) > 2.0:
 				continue
